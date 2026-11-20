@@ -197,6 +197,12 @@ function EpisodeArtworkMedia({
  * it runs longer, the rest on tap. Measured, so "More" shows only when
  * text is actually hidden at this screen width.
  */
+// "Episode 8" for episode 8: what catalogs call an episode before it has a
+// name; shown alone rather than as "8. Episode 8".
+function isPlaceholderEpisodeName(name: string | undefined, number: number): boolean {
+  return (name ?? '').trim().toLowerCase() === `episode ${number}`;
+}
+
 function EpisodeOverview({ text, watched = false }: { text: string; watched?: boolean }) {
   const [open, setOpen] = useState(false);
   const [overflows, setOverflows] = useState(false);
@@ -1181,7 +1187,12 @@ export default function EpisodePanel({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="min-w-0 break-words text-[15px] font-semibold leading-snug text-white">
-                      <span className="text-numeric">{episode.episodeNumber}.</span> {episode.name}
+                      {/* The number stays with the name's first word (it used
+                          to sit alone on its line: "7." over "Resurrection
+                          'F'"); a placeholder name is just "Episode 8". */}
+                      {isPlaceholderEpisodeName(episode.name, episode.episodeNumber) ? episode.name : (
+                        <><span className="text-numeric">{episode.episodeNumber}.</span>{'\u00a0'}{episode.name}</>
+                      )}
                     </div>
                     <div className="type-caption text-numeric mt-1 flex flex-wrap items-center gap-x-2 text-white/60">
                       {watched ? <span className="text-white/85">Watched</span> : null}
