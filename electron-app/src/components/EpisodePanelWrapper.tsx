@@ -1180,26 +1180,24 @@ export default function EpisodePanel({
                     ) : null}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-start gap-2">
-                      <div className="min-w-0 break-words text-[15px] font-semibold leading-snug text-white">
-                        <span className="text-numeric">{episode.episodeNumber}.</span> {episode.name}
-                      </div>
+                    <div className="min-w-0 break-words text-[15px] font-semibold leading-snug text-white">
+                      <span className="text-numeric">{episode.episodeNumber}.</span> {episode.name}
+                    </div>
+                    <div className="type-caption text-numeric mt-1 flex flex-wrap items-center gap-x-2 text-white/60">
+                      {watched ? <span className="text-white/85">Watched</span> : null}
+                      {/* Like Netflix: the running time; the date only matters
+                          before it airs, on one line in the same place on
+                          every upcoming row. */}
                       {isUpcoming ? (
-                        <span className="type-caption shrink-0 rounded border border-white/15 px-1.5 py-0.5 text-white/70">
-                          Coming soon
+                        <span className="inline-flex items-center gap-1.5 text-white/70">
+                          <Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          {releaseLabel ? `Coming ${releaseLabel}` : 'Coming soon'}
                         </span>
                       ) : null}
-                    </div>
-                    <div className="type-caption text-numeric mt-1 flex flex-wrap gap-x-2 text-white/60">
-                      {watched ? <span className="text-white/85">Watched</span> : null}
-                      {/* Like Netflix: the running time; the date only matters before it airs. */}
-                      {isUpcoming && releaseLabel ? <span>{releaseLabel}</span> : null}
                       {episode.runtime ? <span>{episode.runtime}m</span> : null}
                     </div>
                   </div>
-                  {isUpcoming ? (
-                    <Clock3 className="h-4 w-4 shrink-0 text-white/35" aria-hidden="true" />
-                  ) : watchedSeriesId ? null : (
+                  {isUpcoming ? null : watchedSeriesId ? null : (
                     <ChevronRight className="h-4 w-4 shrink-0 text-white/20 transition group-hover:translate-x-0.5 group-hover:text-white/55" aria-hidden="true" />
                   )}
                 </button>
