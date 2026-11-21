@@ -772,10 +772,12 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
   aside.episode-panel.episode-panel--page { max-width: none; }
   .episode-panel--page .episode-overview p { max-width: 72ch; }
 }
-/* Phone season controls on one row: picker and a compact watched pill. */
+/* Phone season controls: picker and watched pill share a row when they fit;
+   a long season name ("Phantom Blood & Battle Tendency") keeps the full
+   width and the pill moves to the next row instead of off the screen. */
 @media (max-width: 639px) {
-  .episode-panel--page .episode-season-row { flex-wrap: nowrap; justify-content: space-between; }
-  .season-watched-button { padding-inline: 12px; white-space: nowrap; }
+  .episode-panel--page .episode-season-row { flex-wrap: wrap; justify-content: flex-start; gap: 10px 12px; }
+  .season-watched-button { padding-inline: 12px; white-space: nowrap; flex: none; }
 }
 
 /* One play overlay everywhere: a light disc with a dark glyph. */
@@ -799,8 +801,7 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 }
 /* Phone season row: fits the width. */
 @media (max-width: 639px) {
-  .episode-panel--page .episode-season-row > * { min-width: 0; }
-  .episode-season-trigger { min-width: 0 !important; flex: 0 1 auto; }
+  .episode-season-trigger { min-width: 0 !important; max-width: 100%; flex: 0 1 auto; }
   .season-watched-button { font-size: 14px; }
 }
 /* The shade must not repeat into the (transparent) 1px border: that drew a dark line. */

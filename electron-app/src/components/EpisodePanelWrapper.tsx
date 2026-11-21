@@ -199,6 +199,14 @@ function EpisodeArtworkMedia({
  */
 // "Episode 8" for episode 8: what catalogs call an episode before it has a
 // name; shown alone rather than as "8. Episode 8".
+// Catalogs shout some season names ("STONE OCEAN") next to title-case
+// ones; show those in title case. Single words (acronyms) stay as they are.
+function seasonLabel(name: string): string {
+  const words = name.trim().split(/\s+/);
+  if (words.length < 2 || name !== name.toUpperCase() || !/[A-Z]{2}/.test(name)) return name;
+  return words.map((word) => word.charAt(0) + word.slice(1).toLowerCase()).join(' ');
+}
+
 function isPlaceholderEpisodeName(name: string | undefined, number: number): boolean {
   return (name ?? '').trim().toLowerCase() === `episode ${number}`;
 }
@@ -1108,7 +1116,7 @@ export default function EpisodePanel({
               <SelectContent>
                 {normalizedSeasons.map((season) => (
                   <SelectItem key={season.seasonNumber} value={String(season.seasonNumber)}>
-                    {season.name}
+                    {seasonLabel(season.name)}
                   </SelectItem>
                 ))}
               </SelectContent>
