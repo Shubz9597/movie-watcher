@@ -105,3 +105,30 @@ func TestPeekAtNextEpisodeKeepsShowInContinue(t *testing.T) {
 		t.Fatalf("continue = %+v, want only %s E3", items, series)
 	}
 }
+
+// Marking a finished show watched (history, one season, nothing to queue)
+// keeps it out of Continue Watching: before, its last episode came back as
+// "Up next". Marking a season of a longer show queues the next season.
+func TestMarkingAShowWatchedLeavesContinue(t *testing.T) {
+	store := newCharacterizationStore(t)
+	ctx := context.Background()
+	subject, finished, longer := t.Name(), "tmdb:tv:42509", "tmdb:tv:240411"
+
+	season := make([]EpisodeRef, 0, 24)
+	for episode := 1; episode <= 24; episode++ {
+		season = append(season, EpisodeRef{1, episode})
+	}
+	if err := store.SetWatched(ctx, subject, finished, season, true, nil); err != nil {
+		t.Fatalf("mark show watched: %v", err)
+	}
+	if err := store.SetWatched(ctx, subject, longer, season[:12], true, &EpisodeRef{2, 1}); err != nil {
+		t.Fatalf("mark season watched: %v", err)
+	}
+	items, err := store.ListContinue(ctx, subject, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].SeriesID != longer || items[0].Season != 2 || items[0].Episode != 1 {
+		t.Fatalf("continue = %+v, want only %s S2E1", items, longer)
+	}
+}

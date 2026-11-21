@@ -398,8 +398,10 @@ latest AS (
       OR (wp.position_s = 0 AND wp.duration_s = 0 AND wp.percent = 0)
       -- A few seconds into the next episode of a show already under way
       -- (opened to see which episode it was): still that show's place. A
-      -- new show opened by accident stays out.
-      OR (wp.position_s < 10 AND wp.series_episodes > 1)
+      -- new show opened by accident stays out. Episodes marked watched also
+      -- sit at position 0, so this needs them unfinished: otherwise marking
+      -- a whole show watched put its last episode here as "Up next".
+      OR (wp.position_s < 10 AND wp.series_episodes > 1 AND wp.percent < `+completedPercentSQL+`)
     )
 )
 SELECT wp.series_id, wp.season, wp.episode, wp.position_s, wp.duration_s, wp.percent, wp.updated_at,
