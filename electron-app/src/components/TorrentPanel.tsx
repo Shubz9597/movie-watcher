@@ -541,24 +541,6 @@ export default function TorrentPanel({
                           </div>
                         </div>
 
-                    <NativeDownloadButton
-                      className="mt-3 w-full sm:hidden"
-                      selection={{
-                        seriesId: defaultSeriesId,
-                        sourceId: t.sourceId || '',
-                        sourceKind: kind,
-                        fileIndex: t.fileIndex,
-                        season: 0,
-                        episode: 0,
-                        title,
-                        posterUrl,
-                        subtitleLabel: quality || undefined,
-                        subtitleHints: { title, year, imdbId },
-                        sizeBytes: t.size,
-                      }}
-                      onError={setError}
-                    />
-
                     {/* WF06a: source-details disclosure --- technical/source
                         metadata with explicit unknowns; "Use this torrent"
                         confirms the selection and returns to the list without
@@ -620,6 +602,24 @@ export default function TorrentPanel({
                         </dl>
                       ) : null}
                     </div>
+
+                    <NativeDownloadButton
+                      className="mt-3 w-full sm:hidden"
+                      selection={{
+                        seriesId: defaultSeriesId,
+                        sourceId: t.sourceId || '',
+                        sourceKind: kind,
+                        fileIndex: t.fileIndex,
+                        season: 0,
+                        episode: 0,
+                        title,
+                        posterUrl,
+                        subtitleLabel: quality || undefined,
+                        subtitleHints: { title, year, imdbId },
+                        sizeBytes: t.size,
+                      }}
+                      onError={setError}
+                    />
                   </div>
                 </li>
               );

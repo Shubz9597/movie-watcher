@@ -1019,7 +1019,10 @@ body :focus-visible { --tw-ring-color: var(--cinema-accent); }
      own (the date is in Details), so more sources fit on a screen. */
   .source-panel .source-date { display: none; }
   .source-panel ul > li > div { padding-block: 16px 10px; }
-  .source-panel .source-details:not([data-open]) { margin-top: -30px; text-align: right; pointer-events: none; }
+  /* Details sits above Download, so it can rise onto the seeders line; the
+     line leaves it room so a long site name wraps instead of running under it. */
+  .source-panel .source-meta { padding-right: 72px; }
+  .source-panel .source-details:not([data-open]) { margin-top: -26px; text-align: right; pointer-events: none; }
   .source-panel .source-details:not([data-open]) .source-details-toggle { pointer-events: auto; position: relative; min-height: 32px; margin: 0; }
   .source-panel .source-details:not([data-open]) .source-details-toggle::before { content: ''; position: absolute; inset: -6px -10px; } /* 44px touch area */
 }
