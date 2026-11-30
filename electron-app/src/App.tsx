@@ -14,7 +14,6 @@ import { createElectronPlatform } from './platform/electron';
 import { LibraryContextProvider } from './lib/library-react';
 import { LibraryStore } from './lib/library-store';
 import { attachLibrarySync } from './lib/library-sync';
-import { startDesktopDownloads } from './lib/desktop-downloads';
 import {
   loadPlayerPage,
   loadSeeAllPage,
@@ -28,7 +27,6 @@ import type { CatalogState } from './types/electron';
 // consume ports via usePlatform() instead of window.electronAPI. The
 // adapter wraps the same bridge calls, so behavior is unchanged.
 const electronPlatform = createElectronPlatform();
-if (electronPlatform.downloads) startDesktopDownloads(electronPlatform.connection);
 
 // The server-backed household library (M3.3) is composed once for the
 // desktop entry. Availability is gated on the server's advertised
@@ -44,7 +42,6 @@ const SeeAllPage = lazy(loadSeeAllPage);
 const WatchPage = lazy(loadWatchPage);
 const PlayerPage = lazy(loadPlayerPage);
 const RecommendationsAllPage = lazy(loadRecommendationsPage);
-const DownloadsPage = lazy(() => import('./pages/DownloadsPage'));
 
 // Simple hash-based router
 function useHashRouter() {
@@ -127,7 +124,7 @@ export default function App() {
   }
 
   const isPlayerPage = route.path === 'player';
-  const isKnownRoute = ['home', 'title', 'see-all', 'watch', 'player', 'library', 'library-category', 'recommendations', 'downloads', 'downloads-series'].includes(route.path);
+  const isKnownRoute = ['home', 'title', 'see-all', 'watch', 'player', 'library', 'library-category', 'recommendations'].includes(route.path);
 
   return (
     <PlatformProvider platform={electronPlatform}>
@@ -187,11 +184,6 @@ export default function App() {
             )}
             {route.path === 'recommendations' && (
               <RecommendationsAllPage navigate={navigate} />
-            )}
-            {/* Downloads on this PC, as on the phone. */}
-            {route.path === 'downloads' && electronPlatform.downloads && <DownloadsPage navigate={navigate} />}
-            {route.path === 'downloads-series' && electronPlatform.downloads && (
-              <DownloadsPage navigate={navigate} seriesId={route.params.get('series')} />
             )}
             {route.path === 'watch' && (
               <WatchPage

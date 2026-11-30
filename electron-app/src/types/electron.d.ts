@@ -1,17 +1,7 @@
 // Type definitions for Electron API exposed via preload script
-import type { TorWatchDownloadsPluginInterface } from '../platform/native-downloads';
 import type { DesktopUpdatesBridge } from '../lib/app-updates';
 
-export type DesktopDownloadsBridge = Omit<TorWatchDownloadsPluginInterface, 'addListener' | 'removeAllListeners'> & {
-  folder(): Promise<{ path: string }>;
-  openFolder(): Promise<{ ok: boolean; error?: string }>;
-  addListener(event: string, callback: (event: unknown) => void): Promise<{ remove(): Promise<void> }>;
-};
-
 export interface ElectronAPI {
-  /** A ready download on this PC, in the same player. */
-  playLocal?: (request: { downloadId: string; title?: string; posterUrl?: string | null; subjectId?: string; clientId?: string; skipSegments?: Array<{ type: string; start: number; end: number }> }) => Promise<{ ok: boolean; error?: string }>;
-  downloads?: DesktopDownloadsBridge;
   updates?: DesktopUpdatesBridge;
   backendOrigin?: string;
   progressSubjectId?: string;

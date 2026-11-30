@@ -46,6 +46,18 @@ function savedSubtitleSize(): number {
   }
 }
 
+// The online subtitles' language, kept between videos (the phone's picker).
+const ONLINE_LANGUAGE_KEY = 'torwatch_online_subtitle_language';
+
+function savedOnlineLanguage(): string {
+  try {
+    const value = window.localStorage.getItem(ONLINE_LANGUAGE_KEY) || '';
+    return /^[a-z]{2}$/.test(value) ? value : SUBTITLE_LANG;
+  } catch {
+    return SUBTITLE_LANG;
+  }
+}
+
 type MenuName = 'health' | 'subtitle' | 'sync' | null;
 
 type Props = {
@@ -97,6 +109,7 @@ export function PlayerControlsApp({ bridge }: Props) {
   const [selectedEmbeddedSub, setSelectedEmbeddedSub] = useState<number | null>(null);
   const [matchedDubUrl, setMatchedDubUrl] = useState<string | null>(null);
   const [subtitleSize, setSubtitleSize] = useState(savedSubtitleSize);
+  const [onlineLanguage, setOnlineLanguage] = useState(savedOnlineLanguage);
   // Until the viewer picks subtitles here, they follow the audio (as on the
   // phone); the show's remembered audio applies once per video.
   const subtitleAutoRef = useRef(true);
@@ -195,6 +208,11 @@ export function PlayerControlsApp({ bridge }: Props) {
       aspectToastTimerRef.current = window.setTimeout(() => setAspectToast(''), 1400);
     }
   }, [invokeSafely]);
+
+  // Each video lists online subtitles in the language chosen last.
+  useEffect(() => {
+    if (onlineLanguage !== SUBTITLE_LANG) void invokeSafely('mpv:subtitleLanguage', onlineLanguage);
+  }, [identity.showKey, identity.episodeCode, onlineLanguage, invokeSafely]);
 
   const rememberForShow = useCallback((patch: ShowPlaybackPrefs) => {
     saveShowPlaybackPrefs(identity.showKey ?? null, patch);
@@ -735,6 +753,16 @@ export function PlayerControlsApp({ bridge }: Props) {
                   onConfigure={configureOpenSubtitles}
                   onOpenGuide={openOpenSubtitlesGuide}
                   onTextSize={changeSubtitleSize}
+                  language={onlineLanguage}
+                  onLanguage={(code) => {
+                    setOnlineLanguage(code);
+                    try {
+                      window.localStorage.setItem(ONLINE_LANGUAGE_KEY, code);
+                    } catch {
+                      // Unsaved: English again next video.
+                    }
+                    void invokeSafely('mpv:subtitleLanguage', code);
+                  }}
                 />
               ) : null}
             </div>

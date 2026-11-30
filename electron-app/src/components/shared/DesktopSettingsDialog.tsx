@@ -1,12 +1,11 @@
 // Settings on wide screens (the Windows app's gear): what the phone's
-// Settings has — Stremio, downloads, About/updates — plus the desktop's
-// server and setup window.
+// Settings has — Stremio and About/updates — plus the desktop's server and
+// setup window.
 import { Server } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog';
 import { FOCUS_RING_CLASS } from '../../lib/design-tokens';
 import { StremioSyncSetting } from './StremioSyncSetting';
 import { AppVersionSetting } from './AppVersionSetting';
-import { DesktopDownloadsSetting } from './DesktopDownloadsSetting';
 
 export function DesktopSettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const desktop = typeof window !== 'undefined' ? window.electronAPI : undefined;
@@ -35,7 +34,6 @@ export function DesktopSettingsDialog({ open, onOpenChange }: { open: boolean; o
           </section>
         ) : null}
         <div className="-mt-6 [&>section:first-child]:mt-6">
-          <DesktopDownloadsSetting />
           <StremioSyncSetting />
           <AppVersionSetting />
         </div>

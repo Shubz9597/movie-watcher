@@ -41,7 +41,7 @@
     "smoke:mobile-navigation": "node scripts/mobile-navigation-smoke.mjs",
     "smoke:torrent-search": "node scripts/torrent-search-smoke.mjs",
     "smoke:launch": "node scripts/launch-screen-smoke.mjs",
-    "test": "npm run test:skip-segments && npm run test:diagnostics && npm run test:player-contracts && npm run test:video-preferences && npm run test:network-routing && npm run test:characterization && npm run test:mobile-navigation && npm run test:search && npm run test:desktop-downloads",
+    "test": "npm run test:skip-segments && npm run test:diagnostics && npm run test:player-contracts && npm run test:video-preferences && npm run test:network-routing && npm run test:characterization && npm run test:mobile-navigation && npm run test:search",
     "smoke:ui": "electron scripts/titlebar-smoke.cjs",
     "smoke:native-reveal": "node scripts/native-reveal-smoke.mjs",
     "smoke:titlebar": "electron scripts/titlebar-smoke.cjs",
@@ -50,8 +50,7 @@
     "capture:browser": "node scripts/capture-browser.mjs",
     "measure:m24": "node scripts/measure-m24.mjs",
     "electron": "electron .",
-    "vite": "vite",
-    "test:desktop-downloads": "node --test scripts/desktop-downloads.test.mjs"
+    "vite": "vite"
   },
   "dependencies": {
     "@capacitor/android": "8.5.2",

@@ -59,8 +59,6 @@ export function registerMpvIpc(ipcMain, {
   playerSurface,
   sleep,
   vodBase,
-  // Desktop downloads: resolves a ready download's files (or null).
-  localDownloads = null,
 }) {
   let mpvPlayPromise = null;
   let mpvPlayAbortController = null;
@@ -241,36 +239,7 @@ export function registerMpvIpc(ipcMain, {
     return mpvStopPromise;
   }
 
-  // A ready download on this PC: the same player, its own files, no torrent.
-  ipcMain.handle("mpv:playLocal", async (_event, request) => {
-    const downloadId = String(request?.downloadId || "");
-    const local = downloadId ? localDownloads?.resolve(downloadId) : null;
-    if (!local) return { ok: false, error: "That download is not ready on this PC." };
-    const { record, files, progress } = local;
-    return playMedia({
-      ...request,
-      url: files.videoPath,
-      magnet: null,
-      cat: request?.cat || (record.seriesId.startsWith("tmdb:movie:") ? "movie" : record.seriesId.startsWith("anilist:") ? "anime" : "tv"),
-      title: request?.title || record.title,
-      seriesId: record.seriesId,
-      season: record.season,
-      episode: record.episode,
-      local: {
-        downloadId,
-        clientId: record.clientId,
-        subtitles: files.subtitles,
-        savedPosition: progress?.positionS || 0,
-        savedDuration: progress?.durationS || 0,
-        skipSegments: Array.isArray(request?.skipSegments) ? request.skipSegments : [],
-        onProgress: (position, duration) => localDownloads.saveProgress(downloadId, position, duration),
-      },
-    });
-  });
-
-  ipcMain.handle("mpv:play", async (_event, payload) => playMedia(payload && typeof payload === "object" ? { ...payload, local: undefined } : payload));
-
-  async function playMedia(payload) {
+  ipcMain.handle("mpv:play", async (_event, payload) => {
     // Opening another title immediately after closing the player used to race
     // teardown and attempt to use the handle that was being destroyed.
     if (mpvStopPromise) await mpvStopPromise;
@@ -312,9 +281,7 @@ export function registerMpvIpc(ipcMain, {
         const playbackIdentity = buildPlaybackIdentity(title, payload);
         currentPlaybackIdentity = playbackIdentity;
         playbackEndedDispatched = false;
-        const local = payload.local || null;
-        if (local) playbackController.clearSkipSegmentLookup();
-        else resetSkipSegmentLookup(payload, playbackIdentity);
+        resetSkipSegmentLookup(payload, playbackIdentity);
 
         // Retire asynchronous work from the previous item before the shared
         // controls window is reset for this one.
@@ -325,29 +292,14 @@ export function registerMpvIpc(ipcMain, {
         await playerSurface.showLoadingOverlay(playbackIdentity, payload);
         assertPlaybackRequestActive(playGeneration, playAbortController.signal);
 
-        const prepared = await playbackController.prepareProgress(payload);
-        const { currentProgress, session } = prepared;
-        let { resumePosition } = prepared;
-        if (local) {
-          // Offline, or watched further on this PC than the server knows.
-          const saved = Number(local.savedPosition) || 0;
-          const savedDuration = Number(local.savedDuration) || 0;
-          const nearEnd = savedDuration > 0 && saved > savedDuration - 60;
-          if (saved > resumePosition && !nearEnd) {
-            resumePosition = saved;
-            playbackController.holdResume(session, saved);
-          }
-          playbackController.setPlaybackSource({ cat, fileIndex: null, magnet: null, url: null });
-          playbackController.setLocalSource(local);
-        } else {
-          const source = playbackController.setPlaybackSource({ cat, fileIndex, magnet, url });
+        const { currentProgress, resumePosition, session } = await playbackController.prepareProgress(payload);
+        const source = playbackController.setPlaybackSource({ cat, fileIndex, magnet, url });
 
-          // Do not report playback as started until the torrent has supplied its
-          // metadata. MPV load is asynchronous and otherwise hides the backend's
-          // 504, leaving the controls overlay stuck on "Finding peers" forever.
-          await waitForTorrentMetadata(source.currentMagnet || url, source.currentPlaybackCat, source.currentPlaybackFileIndex, playAbortController.signal);
-          assertPlaybackRequestActive(playGeneration, playAbortController.signal);
-        }
+        // Do not report playback as started until the torrent has supplied its
+        // metadata. MPV load is asynchronous and otherwise hides the backend's
+        // 504, leaving the controls overlay stuck on "Finding peers" forever.
+        await waitForTorrentMetadata(source.currentMagnet || url, source.currentPlaybackCat, source.currentPlaybackFileIndex, playAbortController.signal);
+        assertPlaybackRequestActive(playGeneration, playAbortController.signal);
 
         // Acquire a complete matching handle/host pair. Never read the mutable
         // global handle directly after an await: close/open and fullscreen work
@@ -387,10 +339,7 @@ export function registerMpvIpc(ipcMain, {
         playerSurface.resetAndApplyAspectMode(playbackHandle);
 
         const controlsAvailable = playerSurface.showControlsOverlay();
-        if (controlsAvailable && local) {
-          // Skip times fetched while online when the download was made.
-          playerSurface.sendControls("mpv:skipSegments", local.skipSegments);
-        } else if (controlsAvailable) {
+        if (controlsAvailable) {
           playbackController.startBufferPolling({ cat });
           console.log("[MPV] Loading overlay shown while video prepares");
         }
@@ -407,7 +356,7 @@ export function registerMpvIpc(ipcMain, {
         playerSurface.sendControls("mpv:playbackLoaded");
         console.log("[MPV] Video decoded and ready");
 
-        if (currentProgress || local) {
+        if (currentProgress) {
           void applyResumeAndTrack(session, resumePosition);
         }
 
@@ -440,7 +389,7 @@ export function registerMpvIpc(ipcMain, {
     } finally {
       if (mpvPlayPromise === playPromise) mpvPlayPromise = null;
     }
-  }
+  });
 
   ipcMain.handle("mpv:pause", async (_event, paused) => {
     try {
@@ -618,6 +567,8 @@ export function registerMpvIpc(ipcMain, {
     }
   });
 
+  ipcMain.handle("mpv:subtitleLanguage", async (_event, lang) => playbackController.setSubtitleLanguage(lang));
+
   ipcMain.handle("mpv:loadSub", async (_event, request) => {
     return playbackController.loadSubtitle(request);
   });
@@ -661,9 +612,5 @@ export function registerMpvIpc(ipcMain, {
 
   return {
     shutdownPlayback,
-    /** Closes the player when it is playing this download (it is being removed). */
-    async stopLocalPlayback(downloadId) {
-      if (playbackController.localDownloadId === downloadId) await stopPlayback("stopped");
-    },
   };
 }

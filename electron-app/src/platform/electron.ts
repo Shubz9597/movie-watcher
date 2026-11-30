@@ -14,8 +14,6 @@ import type {
 } from './contracts.ts'
 import { fetchServerVersion, rangesOverlap, CLIENT_SUPPORTED_PROTOCOL_RANGE } from '../lib/version-check.ts'
 import { getDeviceId } from '../lib/device-id.ts'
-import { offlineSkipSegments } from '../lib/offline-skip-segments.ts'
-import { NativeDownloadsAdapter } from '../mobile/downloads-adapter.ts'
 import { getVodBase } from '../lib/api-client.ts'
 import { setBackendOrigin } from '../lib/connection-service.ts'
 import { connectionFailureMessage, fetchWithTimeout } from '../lib/connection-diagnostics.ts'
@@ -159,17 +157,6 @@ export function createElectronPlatform(): Platform {
             throw new Error(result?.error || 'The selected source could not be played.');
           }
         },
-        // A download on this PC (electron/downloads): the same player.
-        async startLocal(input: { downloadId: string; title: string; posterUrl?: string | null }): Promise<void> {
-          if (!api?.playLocal) throw new Error('Downloads can’t be played in this version. Update TorWatch.');
-          const result = await api.playLocal({
-            ...input,
-            subjectId: api.progressSubjectId,
-            clientId: api.desktopClientId || getDeviceId(),
-            skipSegments: offlineSkipSegments(input.downloadId).map(({ type, start, end }) => ({ type, start, end })),
-          });
-          if (!result?.ok) throw new Error(result?.error || 'This download could not be played.');
-        },
         async stop(): Promise<void> {
           if (!api?.stopMpv) return;
           return api.stopMpv();
@@ -186,8 +173,6 @@ export function createElectronPlatform(): Platform {
     storage: new ElectronStorage(),
     desktop,
     player,
-    // Windows keeps downloads too (the phone's Downloads).
-    ...(api?.downloads ? { downloads: new NativeDownloadsAdapter() } : {}),
   };
 }
 

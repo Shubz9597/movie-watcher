@@ -56,35 +56,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("mpv:stopped", listener);
     return () => ipcRenderer.removeListener("mpv:stopped", listener);
   },
-  // A ready download on this PC, in the same player.
-  playLocal: (request) => ipcRenderer.invoke("mpv:playLocal", request),
-  // Downloads (electron/downloads): the phone's TorWatchDownloads methods.
-  downloads: {
-    isAvailable: () => ipcRenderer.invoke("downloads:isAvailable"),
-    list: () => ipcRenderer.invoke("downloads:list"),
-    enqueue: (request) => ipcRenderer.invoke("downloads:enqueue", request),
-    pause: (options) => ipcRenderer.invoke("downloads:pause", options),
-    resume: (options) => ipcRenderer.invoke("downloads:resume", options),
-    cancel: (options) => ipcRenderer.invoke("downloads:cancel", options),
-    remove: (options) => ipcRenderer.invoke("downloads:remove", options),
-    storage: () => ipcRenderer.invoke("downloads:storage"),
-    saveProgress: (options) => ipcRenderer.invoke("downloads:saveProgress", options),
-    loadProgress: (options) => ipcRenderer.invoke("downloads:loadProgress", options),
-    localPlayablePath: (options) => ipcRenderer.invoke("downloads:localPlayablePath", options),
-    relocate: (options) => ipcRenderer.invoke("downloads:relocate", options),
-    replaceSubtitle: (options) => ipcRenderer.invoke("downloads:replaceSubtitle", options),
-    getNetworkRule: () => ipcRenderer.invoke("downloads:getNetworkRule"),
-    setNetworkRule: (options) => ipcRenderer.invoke("downloads:setNetworkRule", options),
-    folder: () => ipcRenderer.invoke("downloads:folder"),
-    openFolder: () => ipcRenderer.invoke("downloads:openFolder"),
-    // Capacitor-style listeners, so the shared code is unchanged.
-    addListener: (event, callback) => {
-      if (event !== "downloadsChanged") return Promise.resolve({ remove: async () => {} });
-      const listener = () => callback({});
-      ipcRenderer.on("downloads:changed", listener);
-      return Promise.resolve({ remove: async () => ipcRenderer.removeListener("downloads:changed", listener) });
-    },
-  },
   // App updates (electron/updates/app-updater.js).
   updates: {
     getState: () => ipcRenderer.invoke("updates:get-state"),

@@ -15,6 +15,7 @@ const INVOKE_CHANNELS = new Set([
   "mpv:setSub",
   "mpv:setAudio",
   "mpv:subtitleLayout",
+  "mpv:subtitleLanguage",
   "subtitles:matched",
   "subtitles:configure-provider",
   "setup:open-opensubtitles-guide",

@@ -2,6 +2,17 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { PlayerTrack } from '../../lib/player-tracks';
 import type { SubtitleState, SubtitleTrack } from '../types';
+import { SUBTITLE_LANGUAGES } from '../../lib/subtitle-languages';
+import { languageNameForCode, trackLanguageName } from '../../lib/track-labels';
+
+/** Whether an online track is in the chosen language (2- or 3-letter codes). */
+export function inLanguage(trackLang: string | undefined, code: string): boolean {
+  const lang = String(trackLang || '').toLowerCase();
+  if (!lang || lang === 'und') return code === 'en';
+  if (lang === code) return true;
+  const wanted = languageNameForCode(code);
+  return Boolean(wanted) && (trackLanguageName(lang) === wanted || languageNameForCode(lang) === wanted);
+}
 
 // Audio and subtitles in one panel, named as on the phone: "Japanese
 // [Original]", "English (CC)", "English (Dub)". The video's own subtitles
@@ -19,15 +30,19 @@ type Props = {
   onConfigure: (apiKey: string) => Promise<{ ok: boolean; error?: string }>;
   onOpenGuide: () => void;
   onTextSize: (step: number) => void;
+  /** Online subtitles' language (ISO 639-1), as the phone's picker. */
+  language: string;
+  onLanguage: (code: string) => void;
 };
 
-export function SubtitleMenu({ audio, embedded, matchedDub, activeSubtitleUrl, loadingSubtitleUrl, state, onChoose, onDisable, onConfigure, onOpenGuide, onTextSize }: Props) {
+export function SubtitleMenu({ audio, embedded, matchedDub, activeSubtitleUrl, loadingSubtitleUrl, state, onChoose, onDisable, onConfigure, onOpenGuide, onTextSize, language, onLanguage }: Props) {
   const [isConfiguring, setIsConfiguring] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [isConnecting, setIsConnecting] = useState(false);
   const [configurationError, setConfigurationError] = useState('');
   const [showOnline, setShowOnline] = useState(false);
-  const tracks = state.tracks.filter((track) => ['en', 'eng', 'und', ''].includes(String(track.lang || '').toLowerCase()));
+  // A download's own subtitle files always show; online ones in the chosen language.
+  const tracks = state.tracks.filter((track) => track.source === 'download' || inLanguage(track.lang, language));
   const providerConfigured = state.providerConfigured !== false;
   const onlineActive = Boolean(activeSubtitleUrl && tracks.some((track) => track.url === activeSubtitleUrl));
   const onlineOpen = showOnline || onlineActive || (!embedded.loading && embedded.tracks.length === 0);
@@ -128,7 +143,12 @@ export function SubtitleMenu({ audio, embedded, matchedDub, activeSubtitleUrl, l
           ) : (
             <div className="subtitle-online">
               <div className="subtitle-results-head">
-                <span>Online · English</span>
+                <label className="subtitle-language-picker">
+                  <span>Online ·</span>
+                  <select aria-label="Subtitle language" value={language} onChange={(event) => onLanguage(event.target.value)}>
+                    {SUBTITLE_LANGUAGES.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+                  </select>
+                </label>
                 <span className="track-source" id="subtitleSource" role="status" aria-live="polite">
                   {state.status === 'loading' ? 'Checking' : state.source || 'Ready'}
                 </span>
