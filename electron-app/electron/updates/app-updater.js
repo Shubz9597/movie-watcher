@@ -8,7 +8,9 @@
 import { app, BrowserWindow } from "electron";
 import electronUpdater from "electron-updater";
 
-const { autoUpdater } = electronUpdater;
+// electron-updater creates its updater on first use (and throws for an
+// invalid app version): only a packaged Windows build touches it.
+let autoUpdater = null;
 
 export const UPDATE_FEED_URL = "https://github.com/Shubz9597/movie-watcher/releases/latest/download";
 const FIRST_CHECK_MS = 15_000;
@@ -47,7 +49,7 @@ export function registerAppUpdater(ipcMain, { log = () => {} } = {}) {
   ipcMain.handle("updates:get-state", () => state);
   ipcMain.handle("updates:check", () => check());
   ipcMain.handle("updates:restart", () => {
-    if (state.phase !== "ready") return;
+    if (state.phase !== "ready" || !autoUpdater) return;
     log("info", "restarting to install update", { version: state.offer.version });
     // Silent install, then start TorWatch again.
     setImmediate(() => autoUpdater.quitAndInstall(true, true));
@@ -57,6 +59,12 @@ export function registerAppUpdater(ipcMain, { log = () => {} } = {}) {
     start() {
       // Development runs and non-Windows builds have no installer to update.
       if (!app.isPackaged || process.platform !== "win32" || process.env.TORWATCH_DISABLE_UPDATES === "1") return;
+      try {
+        ({ autoUpdater } = electronUpdater);
+      } catch (error) {
+        log("error", "updates unavailable", { message: String(error?.message || error) });
+        return;
+      }
       enabled = true;
       autoUpdater.setFeedURL({ provider: "generic", url: UPDATE_FEED_URL });
       autoUpdater.autoDownload = true;

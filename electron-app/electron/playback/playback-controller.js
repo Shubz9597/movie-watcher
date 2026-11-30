@@ -19,6 +19,10 @@ export function createPlaybackController({
 }) {
   let currentStreamUrl = null;
   let currentMagnet = null;
+  // A download played from this PC (desktop downloads): its id for the
+  // server's track lookups, its subtitle files, and where its position is
+  // kept on the PC.
+  let currentLocal = null;
   let currentPlaybackCat = "movie";
   let currentPlaybackFileIndex = null;
   let currentSubtitleFileIndex = null;
@@ -100,7 +104,7 @@ export function createPlaybackController({
     }
 
     const mpvHandle = getMpvHandle();
-    if (!currentProgress || !mpvHandle) return undefined;
+    if ((!currentProgress && !currentLocal) || !mpvHandle) return undefined;
     let state;
     try {
       state = mpvHandle.getState();
@@ -110,6 +114,14 @@ export function createPlaybackController({
     const position = Number(state?.time || 0);
     const duration = Number(state?.duration || 0);
     if (!Number.isFinite(position) || !Number.isFinite(duration) || position <= 0 || duration <= 0) return undefined;
+    if (currentLocal && !(pendingResume?.session === progressSession && position < pendingResume.position - resumeToleranceSeconds)) {
+      try {
+        currentLocal.onProgress?.(position, duration);
+      } catch (err) {
+        console.warn("[Progress] Saving the download's position failed:", err.message);
+      }
+    }
+    if (!currentProgress) return undefined;
 
     if (pendingResume?.session === progressSession) {
       if (position < pendingResume.position - resumeToleranceSeconds) return undefined;
@@ -150,7 +162,7 @@ export function createPlaybackController({
   }
 
   async function applyResumeAndTrack(session, resumePosition) {
-    if (session !== progressSession || !currentProgress) return;
+    if (session !== progressSession || (!currentProgress && !currentLocal)) return;
     clearProgressHeartbeat();
     progressHeartbeatInterval = setInterval(() => {
       void saveCurrentProgress();
@@ -188,6 +200,12 @@ export function createPlaybackController({
     }
   }
 
+  /** A resume point chosen after prepareProgress (a download's own saved
+   *  position): early heartbeats wait until playback reaches it. */
+  function holdResume(session, position) {
+    if (session === progressSession && position > 0) pendingResume = { session, position };
+  }
+
   function resetProgress() {
     currentProgress = null;
     pendingResume = null;
@@ -220,7 +238,23 @@ export function createPlaybackController({
     };
   }
 
+  /** Plays a download from this PC: no torrent, its own subtitle files. */
+  function setLocalSource(local) {
+    currentLocal = local
+      ? {
+          downloadId: String(local.downloadId),
+          clientId: String(local.clientId || getClientId()),
+          subtitles: (local.subtitles || []).map((sub) => ({ lang: String(sub.lang), url: pathToFileURL(sub.path).toString() })),
+          onProgress: local.onProgress,
+        }
+      : null;
+  }
+
   function resolveCurrentStream({ url, cat, fileIndex }) {
+    if (currentLocal) {
+      currentStreamUrl = url;
+      return url;
+    }
     const streamUrl = resolveStreamUrl(vodBase, currentMagnet || url, cat || "movie", fileIndex);
     currentStreamUrl = streamUrl;
     return streamUrl;
@@ -230,6 +264,7 @@ export function createPlaybackController({
     stopBufferPolling();
     currentStreamUrl = null;
     currentMagnet = null;
+    currentLocal = null;
     currentPlaybackFileIndex = null;
     currentSubtitleFileIndex = null;
   }
@@ -382,6 +417,17 @@ export function createPlaybackController({
     currentSubtitlePayload = payload && typeof payload === "object" ? { ...payload } : {};
     cancelSubtitleLoad();
     const subtitleRequest = ++currentSubtitleRequest;
+    if (currentLocal) {
+      // The download's own subtitle files, saved beside the video.
+      sendSubtitleState({
+        status: "ready",
+        source: "download",
+        tracks: currentLocal.subtitles.map((sub) => ({ source: "download", lang: sub.lang, format: "srt", url: sub.url })),
+        message: "",
+        providerConfigured: true,
+      });
+      return;
+    }
     void fetchSubtitleTracks(currentSubtitlePayload, subtitleRequest);
   }
 
@@ -392,6 +438,7 @@ export function createPlaybackController({
   }
 
   function sourceQuery() {
+    if (currentLocal) return new URLSearchParams({ downloadId: currentLocal.downloadId, clientId: currentLocal.clientId });
     const query = new URLSearchParams({ magnet: currentMagnet, cat: currentPlaybackCat });
     const fileIndex = Number.isInteger(currentSubtitleFileIndex) ? currentSubtitleFileIndex : currentPlaybackFileIndex;
     query.set("fileIndex", String(Number.isInteger(Number(fileIndex)) && fileIndex !== null ? fileIndex : 0));
@@ -419,7 +466,7 @@ export function createPlaybackController({
    *  ("mpv:mediaTracks"), numbered as mpv numbers them. */
   function beginTrackDiscovery() {
     const request = ++currentTrackRequest;
-    if (!currentMagnet) return;
+    if (!currentMagnet && !currentLocal) return;
     sendControls("mpv:mediaTracks", { status: "loading", audio: [], subtitles: [] });
     void pollServer("/media/tracks", sourceQuery(), request, { attempts: 60, intervalMs: 3000 }).then((data) => {
       if (request !== currentTrackRequest) return;
@@ -457,6 +504,11 @@ export function createPlaybackController({
       if (!mpvHandle) return { ok: false, error: "MPV not ready" };
       const rawUrl = typeof request === "object" ? request?.url : request;
       const format = typeof request === "object" ? request?.format : "vtt";
+      if (currentLocal?.subtitles.some((sub) => sub.url === rawUrl)) {
+        mpvHandle.loadSubtitle(String(rawUrl));
+        mpvHandle.setSubtitleDelay(0);
+        return { ok: true, cached: true, subtitleDelay: 0 };
+      }
       const subtitleUrl = new URL(String(rawUrl || ""));
       if (subtitleUrl.origin !== new URL(vodBase).origin || !subtitleUrl.pathname.startsWith("/subtitles/")) {
         return { ok: false, error: "Only backend subtitle URLs are allowed" };
@@ -629,6 +681,7 @@ export function createPlaybackController({
   function resetAfterStop() {
     currentStreamUrl = null;
     currentMagnet = null;
+    currentLocal = null;
     currentPlaybackCat = "movie";
     currentPlaybackFileIndex = null;
     currentSubtitleFileIndex = null;
@@ -650,6 +703,9 @@ export function createPlaybackController({
     getBufferInfo,
     get currentProgress() { return currentProgress; },
     get lastDataAt() { return lastDataAt; },
+    holdResume,
+    get isLocal() { return currentLocal !== null; },
+    get localDownloadId() { return currentLocal?.downloadId ?? null; },
     get currentSource() {
       return {
         magnet: currentMagnet,
@@ -668,6 +724,7 @@ export function createPlaybackController({
     resolveCurrentStream,
     retireAsyncWork,
     saveCurrentProgress,
+    setLocalSource,
     setPlaybackSource,
     startBufferPolling,
     stopBufferPolling,

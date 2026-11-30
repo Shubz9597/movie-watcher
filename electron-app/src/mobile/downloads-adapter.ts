@@ -29,6 +29,9 @@ function isNativeDownloadsAvailable(): boolean {
 }
 
 function getPlugin(): TorWatchDownloadsPluginInterface | null {
+  // Windows: the same methods over IPC (electron/downloads).
+  const desktop = typeof window !== 'undefined' ? window.electronAPI?.downloads : undefined;
+  if (desktop) return desktop as unknown as TorWatchDownloadsPluginInterface;
   if (!isNativeDownloadsAvailable()) return null;
   if (!plugin) {
     plugin = registerPlugin<TorWatchDownloadsPluginInterface>('TorWatchDownloads');

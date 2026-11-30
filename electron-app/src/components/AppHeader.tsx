@@ -1,16 +1,20 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ProfileButton } from './shared/ProfileGate';
-import { LibraryBig, Search, Settings } from 'lucide-react';
+import { Download, LibraryBig, Search, Settings } from 'lucide-react';
+import { usePlatform } from '../platform/PlatformProvider';
 import { loadSeeAllPage } from '../lib/route-loaders';
 import torWatchLogo from '../assets/torwatch-app-icon.png';
 
 const loadGlobalSearch = () => import('./GlobalSearch');
 const GlobalSearch = lazy(loadGlobalSearch);
+const DesktopSettingsDialog = lazy(() => import('./shared/DesktopSettingsDialog').then((module) => ({ default: module.DesktopSettingsDialog })));
 
 type Navigate = (path: string, params?: Record<string, string>) => void;
 
 export default function AppHeader({ navigate, routePath = 'home' }: { navigate: Navigate; routePath?: string }) {
   const [searchOpen, setSearchOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { downloads } = usePlatform();
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -140,16 +144,33 @@ export default function AppHeader({ navigate, routePath = 'home' }: { navigate: 
               />
             </Suspense>
           ) : null}
+          {downloads ? (
+            <button
+              type="button"
+              onClick={() => navigate('downloads')}
+              aria-label="Downloads"
+              aria-current={routePath.startsWith('downloads') ? 'page' : undefined}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white/80 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 md:w-auto md:gap-2.5 md:px-3.5"
+            >
+              <Download className="h-5 w-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+              <span className="hidden md:inline">Downloads</span>
+            </button>
+          ) : null}
           <ProfileButton className="shrink-0" />
           <button
             type="button"
-            aria-label="Open TorWatch setup"
-            title="Setup and connections"
-            onClick={() => void window.electronAPI?.openSetup()}
+            aria-label="Settings"
+            title="Settings"
+            onClick={() => setSettingsOpen(true)}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 text-white/75 transition hover:border-white/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
           >
             <Settings className="h-4 w-4" strokeWidth={1.7} />
           </button>
+          {settingsOpen ? (
+            <Suspense fallback={null}>
+              <DesktopSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+            </Suspense>
+          ) : null}
         </div>
       </div>
     </header>

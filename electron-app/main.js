@@ -32,6 +32,7 @@ import {
 import { createStartupController } from "./electron/runtime/startup-controller.js";
 import { RuntimeManager } from "./electron/runtime/runtime-manager.js";
 import { registerAppUpdater } from "./electron/updates/app-updater.js";
+import { registerDownloadsIpc } from "./electron/downloads/downloads-ipc.js";
 import {
   createMainBrowserWindow,
   createPlayerSurfaceController,
@@ -208,13 +209,31 @@ const playbackController = createPlaybackController({
   vodBase,
   getClientId: () => desktopConnectionStore.getClientId(),
 });
-const mpvIpc = registerMpvIpc(ipcMain, {
+// Downloads for watching without the server (the phone's Downloads).
+function downloadsRoot() {
+  try {
+    return path.join(app.getPath("videos"), "TorWatch Downloads");
+  } catch {
+    return path.join(app.getPath("userData"), "Downloads");
+  }
+}
+let mpvIpc = null;
+const localDownloads = hasSingleInstanceLock
+  ? registerDownloadsIpc(ipcMain, {
+      root: downloadsRoot(),
+      log: (level, message, details) => diagnosticLog.write(level, "downloads", message, details),
+      stopLocalPlayback: (downloadId) => mpvIpc?.stopLocalPlayback(downloadId) ?? Promise.resolve(),
+    })
+  : null;
+
+mpvIpc = registerMpvIpc(ipcMain, {
   getMainWindow: () => mainWindow,
   mpvSession,
   playbackController,
   playerSurface,
   sleep,
   vodBase,
+  localDownloads,
 });
 
 function sleep(ms) {
@@ -324,6 +343,7 @@ let shutdownComplete = false;
 
 async function shutdownApplication() {
   await mpvIpc.shutdownPlayback();
+  localDownloads?.stop();
   // An external server (including Docker hosted on this PC) is operator-owned.
   if (!desktopConnection) await runtimeManager.shutdown();
 }

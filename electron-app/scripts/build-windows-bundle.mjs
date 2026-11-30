@@ -74,7 +74,10 @@ This bundle contains no personal server URL, provider keys, saved settings, runt
   };
   walk(stage);
   fs.writeFileSync(path.join(stage, 'SHA256SUMS.txt'), hashes.join('\n') + '\n');
-  const archive = spawnSync('tar', ['-a', '-cf', temporaryZip, '-C', stage, '.'], { stdio: 'inherit', windowsHide: true });
+  // Windows' own bsdtar writes zip (-a); GNU tar from Git Bash would read
+  // "D:" as a remote host.
+  const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+  const archive = spawnSync(tar, ['-a', '-cf', temporaryZip, '-C', stage, '.'], { stdio: 'inherit', windowsHide: true });
   if (archive.status !== 0) throw new Error('Windows bundle compression failed.');
   fs.renameSync(temporaryZip, finalZip);
   console.log(`Built ${finalZip} (${sourceFiles} backend source files; no runtime configuration copied).`);
