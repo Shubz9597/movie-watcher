@@ -8,6 +8,7 @@ import path from 'path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'url';
 import { resolveBackendOrigin } from './backend-origin.mjs';
+import { buildInfoDefine } from './build-info.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -56,6 +57,7 @@ const mobileInstallAssetsPlugin = () => ({
 
 export default defineConfig({
   base: './',
+  define: buildInfoDefine(),
   plugins: [react(), backendOriginHtmlPlugin(), mobileInstallAssetsPlugin()],
   root: './src',
   build: {

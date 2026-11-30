@@ -1,0 +1,404 @@
+# Builds the iPhone, Android and Windows apps on every push that touches
+# them, with one shared version (2.0.<build>), and on main publishes them:
+#
+#   - iPhone: signed and sent to TestFlight (installs on the phone by itself).
+#   - Android and Windows: a GitHub release "v2.0.<build>" with the APK, the
+#     Windows installer and latest.yml (the Windows updater's feed).
+#   - apps.json in that release tells every app which build is newest; the
+#     apps show "Update available" (src/lib/app-updates.ts).
+#
+# Secrets (repo Settings > Secrets and variables > Actions):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID   iPhone signing/upload
+#   ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD        Android signing (alias "torwatch")
+# Without them that platform still builds but is not published.
+name: Apps
+
+on:
+  push:
+    branches: [main, v2.1]
+    paths:
+      - electron-app/**
+      - native/**
+      - .github/workflows/apps.yml
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish (TestFlight + GitHub release) from this branch
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+  # A release in progress on main always finishes; branch builds restart.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  PUBLISH: ${{ github.ref == 'refs/heads/main' || inputs.publish == true }}
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      build: ${{ steps.v.outputs.build }}
+      publish: ${{ env.PUBLISH }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: v
+        run: |
+          # Build numbers continue after the first TestFlight builds (1-4).
+          build=$(( ${{ github.run_number }} + 10 ))
+          base=$(node -p 'require("./electron-app/package.json").version.split(".").slice(0, 2).join(".")')
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "version=$base.$build" >> "$GITHUB_OUTPUT"
+          echo "### TorWatch $base.$build" >> "$GITHUB_STEP_SUMMARY"
+
+  ios:
+    needs: version
+    runs-on: macos-15
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: electron-app
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      TORWATCH_VERSION: ${{ needs.version.outputs.version }}
+      TORWATCH_BUILD: ${{ needs.version.outputs.build }}
+      UPLOAD: ${{ secrets.ASC_KEY_ID != '' && needs.version.outputs.publish == 'true' }}
+    outputs:
+      uploaded: ${{ steps.upload.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: electron-app/package-lock.json
+
+      - name: Choose Xcode
+        run: scripts/ci/select-xcode.sh
+
+      - name: Install packages
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the web app
+        run: |
+          node node_modules/vite/bin/vite.js build --config vite.config.mobile.mts
+          node scripts/mobile-postbuild.mjs
+
+      - name: VLC library
+        id: vlc
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(scripts/ci/ios-vlc-tag.sh)
+          if gh release download "$tag" -p MobileVLCKit-patched.tar.xz -D "$RUNNER_TEMP" 2>/dev/null; then
+            tar -C ios/App/VLCDependency -xJf "$RUNNER_TEMP/MobileVLCKit-patched.tar.xz"
+            echo "kind=patched ($tag)" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No patched VLC for these patches ($tag): building with VideoLAN's official one. Run the 'iOS VLC library' workflow."
+            node scripts/setup-ios-vlc.mjs
+            echo "kind=official (patched $tag not built yet)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Capacitor sync
+        run: node node_modules/@capacitor/cli/bin/capacitor sync ios
+
+      - name: App Store Connect key
+        if: env.UPLOAD == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          chmod 600 "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+
+      - name: Build (unsigned)
+        if: env.UPLOAD != 'true'
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            MARKETING_VERSION=$TORWATCH_VERSION CURRENT_PROJECT_VERSION=$TORWATCH_BUILD \
+            CODE_SIGNING_ALLOWED=NO archive | xcbeautify --renderer github-actions
+
+      - name: Build and sign
+        if: env.UPLOAD == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION=$TORWATCH_VERSION CURRENT_PROJECT_VERSION=$TORWATCH_BUILD \
+            archive | xcbeautify --renderer github-actions
+
+      - name: Upload to TestFlight
+        id: upload
+        if: env.UPLOAD == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### iPhone $TORWATCH_VERSION ($TORWATCH_BUILD)"
+            echo "- VLC: ${{ steps.vlc.outputs.kind }}"
+            if [ "$UPLOAD" = true ]; then echo "- Signed and sent to TestFlight"; else echo "- Unsigned build (no upload)"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -rf "$RUNNER_TEMP/asc"
+
+  android:
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: electron-app
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      TORWATCH_VERSION: ${{ needs.version.outputs.version }}
+      TORWATCH_BUILD: ${{ needs.version.outputs.build }}
+      SIGN: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: electron-app/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: electron-app/android/**/*.gradle*
+
+      - name: Install packages
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the web app
+        run: |
+          node node_modules/vite/bin/vite.js build --config vite.config.mobile.mts
+          node scripts/mobile-postbuild.mjs
+
+      - name: Capacitor sync
+        run: node node_modules/@capacitor/cli/bin/capacitor sync android
+
+      - name: Signing key
+        if: env.SIGN == 'true'
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/torwatch-release.jks"
+          echo "TORWATCH_ANDROID_KEYSTORE=$RUNNER_TEMP/torwatch-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build the APK
+        working-directory: electron-app/android
+        env:
+          TORWATCH_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease -PtorwatchBuild=$TORWATCH_BUILD -PtorwatchVersion=$TORWATCH_VERSION
+
+      - name: Keep the APK
+        if: env.SIGN == 'true'
+        run: |
+          rm -f "$RUNNER_TEMP/torwatch-release.jks"
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$apk" | head -3
+          mkdir -p "$RUNNER_TEMP/android" && cp "$apk" "$RUNNER_TEMP/android/"
+
+      - uses: actions/upload-artifact@v5
+        if: env.SIGN == 'true'
+        with:
+          name: android
+          path: ${{ runner.temp }}/android/
+          retention-days: 7
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "### Android $TORWATCH_VERSION ($TORWATCH_BUILD)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SIGN" = true ]; then echo "- Signed APK built" >> "$GITHUB_STEP_SUMMARY"
+          else echo "- Unsigned (no ANDROID_KEYSTORE_B64 secret): not published" >> "$GITHUB_STEP_SUMMARY"; fi
+          rm -f "$RUNNER_TEMP/torwatch-release.jks"
+
+  windows:
+    needs: version
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: write # keeps a copy of the pinned libmpv as a release
+    defaults:
+      run:
+        shell: bash
+        working-directory: electron-app
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      TORWATCH_VERSION: ${{ needs.version.outputs.version }}
+      TORWATCH_BUILD: ${{ needs.version.outputs.build }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            electron-app/package-lock.json
+            native/mpv-embed/package-lock.json
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: torrent-streamer/go.mod
+          cache-dependency-path: torrent-streamer/go.sum
+
+      - name: Install packages
+        run: npm ci --no-audit --no-fund
+
+      - name: Player module (Rust)
+        working-directory: native/mpv-embed
+        run: |
+          npm ci --no-audit --no-fund
+          npx napi build --platform --release
+          ls -l *.node
+
+      - name: Player library (libmpv)
+        run: scripts/ci/windows-libmpv.sh
+
+      - name: Build the app and installer
+        run: |
+          npm run build:backend
+          npm run build:renderer
+          npm run build:installer
+          npm run build:bundle
+
+      - name: Keep the installer
+        run: |
+          mkdir -p "$RUNNER_TEMP/windows"
+          cp release/latest.yml "release/TorWatch Setup $TORWATCH_VERSION.exe" "release/TorWatch Setup $TORWATCH_VERSION.exe.blockmap" \
+            "release/TorWatch Windows $TORWATCH_VERSION.zip" "$RUNNER_TEMP/windows/"
+          cat release/latest.yml
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: windows
+          path: ${{ runner.temp }}/windows/
+          retention-days: 7
+
+  publish:
+    needs: [version, ios, android, windows]
+    if: always() && needs.version.outputs.publish == 'true' && (needs.android.result == 'success' || needs.windows.result == 'success' || needs.ios.outputs.uploaded == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+      BUILD: ${{ needs.version.outputs.build }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v5
+        with:
+          path: ${{ runner.temp }}/dist
+
+      - name: Previous release
+        run: |
+          mkdir -p "$RUNNER_TEMP/previous"
+          gh release download -R "$REPO" -p apps.json -p latest.yml -D "$RUNNER_TEMP/previous" 2>/dev/null || echo "No earlier release."
+          ls -l "$RUNNER_TEMP/previous"
+
+      - name: Release files
+        run: node electron-app/scripts/ci/release-assets.mjs prepare "$RUNNER_TEMP/dist" "$RUNNER_TEMP/previous" "$RUNNER_TEMP/out"
+
+      - name: Publish the release
+        run: |
+          since=$(node -p 'try { require(process.argv[1]).commit || "" } catch { "" }' "$RUNNER_TEMP/previous/apps.json")
+          {
+            echo "TorWatch $VERSION for iPhone (TestFlight), Android and Windows. The apps update themselves."
+            echo
+            if [ -n "$since" ] && git cat-file -e "$since" 2>/dev/null; then
+              git log --no-merges --format='- %s' "$since..$GITHUB_SHA" -- electron-app native | head -40
+            else
+              git log --no-merges --format='- %s' -1 "$GITHUB_SHA"
+            fi
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" "$RUNNER_TEMP"/out/* -R "$REPO" --target "$GITHUB_SHA" \
+            --title "TorWatch $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
+
+      - name: Wait for Apple to process the iPhone build
+        id: asc
+        if: needs.ios.outputs.uploaded == 'true'
+        continue-on-error: true
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: com.torwatch.mobile
+          TIMEOUT_MINUTES: 45
+        run: node electron-app/scripts/ci/asc-build-ready.mjs
+
+      - name: Announce the iPhone build
+        if: steps.asc.outcome == 'success'
+        run: |
+          node electron-app/scripts/ci/release-assets.mjs ios "$RUNNER_TEMP/out/apps.json" "${{ steps.asc.outputs.app_id }}"
+          gh release upload "v$VERSION" "$RUNNER_TEMP/out/apps.json" -R "$REPO" --clobber
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Published TorWatch $VERSION"
+            echo "- iPhone: ${{ needs.ios.outputs.uploaded == 'true' && 'TestFlight' || 'not uploaded' }}${{ steps.asc.outcome == 'success' && ', processed' || '' }}"
+            echo "- Android: ${{ needs.android.result }}"
+            echo "- Windows: ${{ needs.windows.result }}"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -32,6 +32,7 @@ class MainViewController: CAPBridgeViewController {
         webView?.allowsBackForwardNavigationGestures = true
         bridge?.registerPluginInstance(TorWatchNativePlugin())
         bridge?.registerPluginInstance(TorWatchDownloadsPlugin())
+        bridge?.registerPluginInstance(TorWatchUpdatesPlugin())
         super.capacitorDidLoad()
     }
 }

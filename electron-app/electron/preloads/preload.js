@@ -56,6 +56,17 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("mpv:stopped", listener);
     return () => ipcRenderer.removeListener("mpv:stopped", listener);
   },
+  // App updates (electron/updates/app-updater.js).
+  updates: {
+    getState: () => ipcRenderer.invoke("updates:get-state"),
+    check: () => ipcRenderer.invoke("updates:check"),
+    restart: () => ipcRenderer.invoke("updates:restart"),
+    onState: (callback) => {
+      const listener = (_event, state) => callback(state);
+      ipcRenderer.on("updates:state", listener);
+      return () => ipcRenderer.removeListener("updates:state", listener);
+    },
+  },
   // Window controls
   toggleFullscreen: () => ipcRenderer.invoke("window:toggleFullscreen"),
   // Config management (secure storage)

@@ -10,6 +10,8 @@ class MainActivity : BridgeActivity() {
         registerPlugin(TorWatchNativePlugin::class.java)
         // Downloads (the iPhone's TorWatchDownloads, same bridge).
         registerPlugin(com.torwatch.mobile.downloads.TorWatchDownloadsPlugin::class.java)
+        // App updates: downloads the new APK and opens the installer.
+        registerPlugin(com.torwatch.mobile.updates.TorWatchUpdatesPlugin::class.java)
         super.onCreate(savedInstanceState)
     }
 }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs';
 import { listPackage, extractFile } from '@electron/asar';
+import { resolveBuildInfo } from "../build-info.mjs";
 
 export function verifyWindowsPackage(unpackedDirectory) {
   const archive = path.join(unpackedDirectory, 'resources', 'app.asar');
@@ -18,7 +19,7 @@ export function verifyWindowsPackage(unpackedDirectory) {
   }
   assert.ok(fs.existsSync(path.join(unpackedDirectory, 'resources', 'desktop-server-guide.html')));
   const metadata = JSON.parse(extractFile(archive, 'package.json').toString('utf8'));
-  assert.equal(metadata.version, process.env.TORWATCH_DESKTOP_VERSION || '2.0.2');
+  assert.equal(metadata.version, resolveBuildInfo().version);
   console.log('WINDOWS_PACKAGE_IMPORTS=PASS (main-process imports, guide and desktop version)');
 }
 

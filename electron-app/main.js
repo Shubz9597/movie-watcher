@@ -31,6 +31,7 @@ import {
 } from "./electron/playback/index.js";
 import { createStartupController } from "./electron/runtime/startup-controller.js";
 import { RuntimeManager } from "./electron/runtime/runtime-manager.js";
+import { registerAppUpdater } from "./electron/updates/app-updater.js";
 import {
   createMainBrowserWindow,
   createPlayerSurfaceController,
@@ -358,6 +359,7 @@ app.whenReady().then(async () => {
   console.log("[App] Electron app ready, starting runtime...");
   if (!desktopConnection && !desktopConnectionRequired) appConfigStore.hydrateSecureConfig();
   await startupController.bootstrapApplication();
+  if (hasSingleInstanceLock) appUpdater.start();
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -376,6 +378,9 @@ app.on("window-all-closed", () => {
 });
 
 registerDiagnosticsIpc(ipcMain, { diagnosticLog, shell });
+const appUpdater = registerAppUpdater(ipcMain, {
+  log: (level, message, details) => diagnosticLog.write(level, "updates", message, details),
+});
 playerSurface.registerDragIpc(ipcMain);
 
 registerConfigIpc(ipcMain, {

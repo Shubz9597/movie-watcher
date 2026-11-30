@@ -13,8 +13,10 @@ android {
         applicationId "com.torwatch.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI passes the build number every platform of one push shares
+        // (2.0.<build>); local builds are 2.0.0 (1).
+        versionCode((project.findProperty('torwatchBuild') ?: '1') as Integer)
+        versionName((project.findProperty('torwatchVersion') ?: '2.0.0') as String)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +24,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Release signing (CI): the same key for every build, or Android refuses
+    // the update. Without it the release APK is unsigned (not installable).
+    def releaseKeystore = System.getenv('TORWATCH_ANDROID_KEYSTORE')
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv('TORWATCH_ANDROID_KEYSTORE_PASSWORD')
+                keyAlias 'torwatch'
+                keyPassword System.getenv('TORWATCH_ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseKeystore) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

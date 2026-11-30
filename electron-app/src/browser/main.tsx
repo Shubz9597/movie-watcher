@@ -7,6 +7,7 @@
 import { ProfileGate } from '../components/shared/ProfileGate';
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConnectionBanner } from '../components/shared/ConnectionBanner';
+import { UpdateBanner } from '../components/shared/UpdateBanner';
 import { usePullToRefresh } from '../lib/pull-to-refresh';
 import type { ErrorInfo, ReactElement, ReactNode } from 'react';
 import ReactDOM from 'react-dom/client';
@@ -408,6 +409,7 @@ function BrowserApp({
       {/* One connection banner on every page: Reconnecting… / Server
           offline / Connected (then it slides away) / Server needs an update. */}
       <ConnectionBanner offlineNote={route.path === 'downloads' ? 'downloads still play' : undefined} />
+      <UpdateBanner />
       {route.path === 'home' && serverDown ? (
         <HomeRecovery incompatible={compat.status === 'incompatible'} onOpenSettings={onOpenSettings} />
       ) : null}

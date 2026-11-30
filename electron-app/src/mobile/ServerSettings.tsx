@@ -6,6 +6,7 @@ import { ChevronLeft } from 'lucide-react';
 import type { ConnectionConfig } from '../platform/contracts.ts';
 import { FOCUS_RING_CLASS } from '../lib/design-tokens';
 import { WifiOnlySetting } from './WifiOnlySetting';
+import { AppVersionSetting } from '../components/shared/AppVersionSetting';
 import { StremioSyncSetting } from '../components/shared/StremioSyncSetting';
 import {
   applyServerOrigin,
@@ -157,6 +158,7 @@ export function ServerSettings(props: {
 
         <WifiOnlySetting />
         <StremioSyncSetting />
+        <AppVersionSetting />
       </section>
     </main>
   );

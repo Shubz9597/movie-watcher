@@ -5,11 +5,12 @@ import process from "process";
 import { fileURLToPath } from "url";
 import { rcedit } from "rcedit";
 import { verifyWindowsPackage } from "./verify-windows-package.mjs";
+import { resolveBuildInfo } from "../build-info.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const projectDir = path.resolve(scriptDir, "..");
 // Desktop release metadata is independent of the Capacitor/mobile package.
-const version = process.env.TORWATCH_DESKTOP_VERSION || "2.0.2";
+const version = resolveBuildInfo().version;
 const builderCli = path.join(projectDir, "node_modules", "electron-builder", "out", "cli", "cli.js");
 const outputDir = process.env.TORWATCH_PACKAGE_DIR
   ? path.resolve(projectDir, process.env.TORWATCH_PACKAGE_DIR)
@@ -25,7 +26,7 @@ const outputConfig = `-c.directories.output=${outputDir}`;
 const stagingOutputConfig = `-c.directories.output=${stagingOutputDir}`;
 
 function runBuilder(args) {
-  const result = spawnSync(process.execPath, [builderCli, `-c.extraMetadata.version=${version}`, ...args], {
+  const result = spawnSync(process.execPath, [builderCli, `-c.extraMetadata.version=${version}`, "--publish", "never", ...args], {
     cwd: projectDir,
     env: process.env,
     stdio: "inherit",

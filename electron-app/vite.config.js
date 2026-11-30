@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { resolveBackendOrigin } from './backend-origin.mjs';
+import { buildInfoDefine } from './build-info.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -21,6 +22,7 @@ const backendOriginHtmlPlugin = () => {
 
 export default defineConfig({
   base: './',
+  define: buildInfoDefine(),
   plugins: [react(), backendOriginHtmlPlugin()],
   root: './src',
   build: {
