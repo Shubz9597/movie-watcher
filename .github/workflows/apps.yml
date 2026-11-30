@@ -295,7 +295,9 @@ jobs:
           cache-dependency-path: torrent-streamer/go.sum
 
       - name: Install packages
-        run: npm ci --no-audit --no-fund
+        run: |
+          npm ci --no-audit --no-fund
+          npx puppeteer browsers install chrome
 
       - name: Player module (Rust)
         working-directory: native/mpv-embed
