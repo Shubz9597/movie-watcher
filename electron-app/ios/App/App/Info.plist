@@ -47,7 +47,6 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
-		<string>processing</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
