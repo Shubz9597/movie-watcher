@@ -274,7 +274,7 @@ jobs:
         shell: bash
         working-directory: electron-app
     env:
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      # The desktop icons are drawn with Chrome (puppeteer): it downloads.
       TORWATCH_VERSION: ${{ needs.version.outputs.version }}
       TORWATCH_BUILD: ${{ needs.version.outputs.build }}
       GH_TOKEN: ${{ github.token }}
