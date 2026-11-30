@@ -40,6 +40,9 @@ android {
     buildTypes {
         release {
             if (releaseKeystore) signingConfig signingConfigs.release
+            // Phones are 64-bit ARM: one VLC library instead of four keeps the
+            // APK (and every update) a quarter of the size.
+            ndk { abiFilters 'arm64-v8a' }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

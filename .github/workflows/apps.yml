@@ -237,14 +237,15 @@ jobs:
         working-directory: electron-app/android
         env:
           TORWATCH_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease -PtorwatchBuild=$TORWATCH_BUILD -PtorwatchVersion=$TORWATCH_VERSION
+        run: bash ./gradlew --no-daemon assembleRelease -PtorwatchBuild=$TORWATCH_BUILD -PtorwatchVersion=$TORWATCH_VERSION
 
       - name: Keep the APK
         if: env.SIGN == 'true'
         run: |
           rm -f "$RUNNER_TEMP/torwatch-release.jks"
           apk=android/app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$apk" | head -3
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "${tools}apksigner" verify --print-certs "$apk" | head -3
           mkdir -p "$RUNNER_TEMP/android" && cp "$apk" "$RUNNER_TEMP/android/"
 
       - uses: actions/upload-artifact@v5
@@ -308,6 +309,7 @@ jobs:
 
       - name: Build the app and installer
         run: |
+          npm run generate:desktop-icons
           npm run build:backend
           npm run build:renderer
           npm run build:installer
