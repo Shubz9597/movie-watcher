@@ -1,0 +1,164 @@
+# Builds the iPhone app on a GitHub Mac on every push that touches the app.
+#
+# Until the Apple Developer secrets exist the build is unsigned: it proves
+# the app builds. With them, pushes to main (or a manual run with "upload")
+# are signed with the team's App Store Connect API key and sent to
+# TestFlight, which installs them on the phone.
+#
+# Secrets (repo Settings > Secrets and variables > Actions):
+#   ASC_KEY_ID         App Store Connect API key ID (Admin role)
+#   ASC_ISSUER_ID      its issuer ID
+#   ASC_KEY_P8         the AuthKey_XXXX.p8 file's contents
+#   APPLE_TEAM_ID      the developer team ID (10 characters)
+# The built app is never published as a GitHub artifact.
+name: iOS app
+
+on:
+  push:
+    branches: [main, v2.1]
+    paths:
+      - electron-app/**
+      - .github/workflows/ios.yml
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Sign and upload to TestFlight
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: electron-app
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      UPLOAD: ${{ secrets.ASC_KEY_ID != '' && (github.ref == 'refs/heads/main' || inputs.upload) }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: electron-app/package-lock.json
+
+      - name: Choose Xcode
+        run: scripts/ci/select-xcode.sh
+
+      - name: Install packages
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the web app
+        run: |
+          node node_modules/vite/bin/vite.js build --config vite.config.mobile.mts
+          node scripts/mobile-postbuild.mjs
+
+      - name: VLC library
+        id: vlc
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(scripts/ci/ios-vlc-tag.sh)
+          if gh release download "$tag" -p MobileVLCKit-patched.tar.xz -D "$RUNNER_TEMP" 2>/dev/null; then
+            tar -C ios/App/VLCDependency -xJf "$RUNNER_TEMP/MobileVLCKit-patched.tar.xz"
+            echo "kind=patched ($tag)" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No patched VLC for these patches ($tag): building with VideoLAN's official one. Run the 'iOS VLC library' workflow."
+            node scripts/setup-ios-vlc.mjs
+            echo "kind=official (patched $tag not built yet)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Capacitor sync
+        run: node node_modules/@capacitor/cli/bin/capacitor sync ios
+
+      - name: Version
+        id: version
+        run: |
+          echo "marketing=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+          echo "build=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: App Store Connect key
+        if: env.UPLOAD == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          chmod 600 "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+
+      - name: Build (unsigned)
+        if: env.UPLOAD != 'true'
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            MARKETING_VERSION=${{ steps.version.outputs.marketing }} CURRENT_PROJECT_VERSION=${{ steps.version.outputs.build }} \
+            CODE_SIGNING_ALLOWED=NO archive | xcbeautify --renderer github-actions
+
+      - name: Build and sign
+        if: env.UPLOAD == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION=${{ steps.version.outputs.marketing }} CURRENT_PROJECT_VERSION=${{ steps.version.outputs.build }} \
+            archive | xcbeautify --renderer github-actions
+
+      - name: Upload to TestFlight
+        if: env.UPLOAD == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### TorWatch iOS ${{ steps.version.outputs.marketing }} (${{ steps.version.outputs.build }})"
+            echo "- VLC: ${{ steps.vlc.outputs.kind }}"
+            if [ "$UPLOAD" = true ]; then echo "- Signed and sent to TestFlight"; else echo "- Unsigned build (no upload)"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -rf "$RUNNER_TEMP/asc"

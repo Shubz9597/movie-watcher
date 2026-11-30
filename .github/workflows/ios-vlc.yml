@@ -1,0 +1,68 @@
+# Builds MobileVLCKit with TorWatch's subtitle patch (1-3 hours) and keeps it
+# as a release asset that the app build downloads. Runs when the patch
+# or this workflow changes, or by hand (Actions > iOS VLC library > Run workflow).
+name: iOS VLC library
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, v2.1]
+    paths:
+      - electron-app/ios/App/VLCDependency/patches/**
+      - electron-app/scripts/build-ios-vlc.mjs
+      - .github/workflows/ios-vlc.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-vlc
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 350
+    defaults:
+      run:
+        working-directory: electron-app
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Choose Xcode
+        run: scripts/ci/select-xcode.sh
+
+      - name: Already built?
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(scripts/ci/ios-vlc-tag.sh)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$tag is already built." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          df -h / | tail -1
+
+      - name: Build the patched MobileVLCKit
+        if: steps.tag.outputs.exists != 'true'
+        run: node scripts/build-ios-vlc.mjs
+
+      - name: Publish it for the app build
+        if: steps.tag.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          tar -C ios/App/VLCDependency -cf - MobileVLCKit.xcframework | xz -T0 -6 > "$RUNNER_TEMP/MobileVLCKit-patched.tar.xz"
+          ls -lh "$RUNNER_TEMP/MobileVLCKit-patched.tar.xz"
+          gh release create "$TAG" "$RUNNER_TEMP/MobileVLCKit-patched.tar.xz" \
+            --target "$GITHUB_SHA" --latest=false \
+            --title "MobileVLCKit 3.7.3 with the TorWatch subtitle patch" \
+            --notes "VLCKit 3.7.3 (319ed2c0) built by VideoLAN's buildMobileVLCKit.sh with electron-app/ios/App/VLCDependency/patches. Used by the iOS app build; LGPL, sources are VLCKit/VLC upstream plus that patch."
+          echo "Published $TAG." >> "$GITHUB_STEP_SUMMARY"
