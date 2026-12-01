@@ -59,6 +59,15 @@ try {
     },
   });
 
+  // The updater's settings (electron-updater reads them when it downloads an
+  // update). electron-builder writes this file only for installer targets,
+  // and the app is packed here as a folder first.
+  const packageJson = JSON.parse(fs.readFileSync(path.join(projectDir, "package.json"), "utf8"));
+  const feed = packageJson.build?.publish?.[0];
+  if (feed?.provider !== "generic" || !feed.url) throw new Error("package.json build.publish needs the generic update feed.");
+  fs.writeFileSync(path.join(unpackedDir, "resources", "app-update.yml"),
+    `provider: generic\nurl: ${feed.url}\nupdaterCacheDirName: torwatch-desktop-updater\n`);
+
   verifyWindowsPackage(unpackedDir);
   if (process.env.TORWATCH_VERIFY_DESKTOP === "1") {
     const smoke = spawnSync(process.execPath, [path.join(scriptDir, "desktop-connection-smoke.mjs"), executable], {

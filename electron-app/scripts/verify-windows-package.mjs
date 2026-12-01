@@ -18,9 +18,11 @@ export function verifyWindowsPackage(unpackedDirectory) {
     }
   }
   assert.ok(fs.existsSync(path.join(unpackedDirectory, 'resources', 'desktop-server-guide.html')));
+  const updateConfig = fs.readFileSync(path.join(unpackedDirectory, 'resources', 'app-update.yml'), 'utf8');
+  assert.match(updateConfig, /^provider: generic$/m, 'the updater feed must be configured');
   const metadata = JSON.parse(extractFile(archive, 'package.json').toString('utf8'));
   assert.equal(metadata.version, resolveBuildInfo().version);
-  console.log('WINDOWS_PACKAGE_IMPORTS=PASS (main-process imports, guide and desktop version)');
+  console.log('WINDOWS_PACKAGE_IMPORTS=PASS (main-process imports, guide, update feed and desktop version)');
 }
 
 if (process.argv[2]) verifyWindowsPackage(path.resolve(process.argv[2]));
