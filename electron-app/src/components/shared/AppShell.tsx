@@ -12,6 +12,7 @@ import AppHeader from '../AppHeader';
 import torWatchLogo from '../../assets/torwatch-app-icon.png';
 import { FOCUS_RING_CLASS } from '../../lib/design-tokens';
 import { useSearchViewport } from '../../lib/use-search-viewport';
+import { SEARCH_RESET_EVENT } from '../../lib/search-session';
 
 type AppShellProps = {
   routePath: string;
@@ -59,7 +60,7 @@ export function AppShell({ routePath, navigate, onOpenSettings, onBack, download
       {/* Desktop: the existing shared header (Electron parity). The browser
           has no window chrome, so the header's titlebar offset is reset. */}
       <div className="sticky top-0 z-40 hidden bg-[#0a0a0a] pt-[var(--app-safe-top)] [&_header]:!top-0 lg:block">
-        <AppHeader navigate={navigate} routePath={routePath} />
+        <AppHeader navigate={navigate} routePath={routePath} onBack={onBack} />
       </div>
 
       {/* Compact: slim top bar — logo on tab roots, back on detail screens. */}
@@ -147,7 +148,11 @@ export function AppShell({ routePath, navigate, onOpenSettings, onBack, download
           })}
           <button
             type="button"
-            onClick={() => navigate('search')}
+            onClick={() => {
+              // Tapping Search again while on it starts a new search.
+              if (routePath === 'search') window.dispatchEvent(new Event(SEARCH_RESET_EVENT));
+              else navigate('search');
+            }}
             aria-current={activeTab === 'search' ? 'page' : undefined}
             className={`flex min-h-[var(--touch-target)] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-xs transition ${FOCUS_RING_CLASS} ${
               activeTab === 'search' ? 'font-semibold text-white' : 'font-normal text-white/60 hover:text-white/85'

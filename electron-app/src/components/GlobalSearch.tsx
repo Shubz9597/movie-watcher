@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { userMessage } from '../lib/user-error';
 import { uniqueRecentSearches } from '../lib/search-order';
-import { ChevronLeft, Clapperboard, Film, History, LoaderCircle, MonitorPlay, RefreshCw, Tv } from 'lucide-react';
+import { ChevronLeft, Clapperboard, Film, History, LoaderCircle, MonitorPlay, RefreshCw, Tv, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import type { Card } from '../lib/adapters/media';
@@ -9,6 +9,7 @@ import { catalogGateway } from '../lib/services/catalog-gateway';
 import { isTmdbAnime, selectAniListCatalog } from '../lib/anime-catalog';
 import { loadSeeAllPage, loadTitlePage } from '../lib/route-loaders';
 import { SelectionSurface } from './primitives';
+import { clearSearchReopen, createSearchSession, markSearchToReopen } from '../lib/search-session';
 
 type SearchKind = 'movie' | 'tv' | 'anime';
 type ResultFilter = 'all' | SearchKind;
@@ -83,6 +84,15 @@ class LRU<K, V> {
 
 const cache = new LRU<string, SearchResults>();
 
+// The last search (text, filter, scroll), kept until the app closes. Results
+// come back from `cache`, so reopening the window shows them at once.
+const session = createSearchSession<SearchResults>();
+
+function restoredQuery(): string {
+  const query = session.get().query.trim();
+  return query.length >= MIN_CHARS ? query : '';
+}
+
 export default function GlobalSearch({
   navigate,
   open,
@@ -92,10 +102,12 @@ export default function GlobalSearch({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [query, setQuery] = React.useState('');
-  const [debouncedQuery, setDebouncedQuery] = React.useState('');
-  const [results, setResults] = React.useState<SearchResults>(EMPTY_RESULTS);
-  const [resultFilter, setResultFilter] = React.useState<ResultFilter>('all');
+  const [query, setQuery] = React.useState(() => session.get().query);
+  const [debouncedQuery, setDebouncedQuery] = React.useState(restoredQuery);
+  const [results, setResults] = React.useState<SearchResults>(() => cache.get(restoredQuery().toLowerCase()) ?? session.resultsOf(restoredQuery()) ?? EMPTY_RESULTS);
+  const [resultFilter, setResultFilter] = React.useState<ResultFilter>(() => (restoredQuery() ? session.get().filter : 'all'));
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const listRef = React.useRef<HTMLDivElement>(null);
   const [filterSheetOpen, setFilterSheetOpen] = React.useState(false);
   const [genreKind, setGenreKind] = React.useState<'movie' | 'tv'>('movie');
   const [recentSearches, setRecentSearches] = React.useState<RecentSearch[]>(loadRecentSearches);
@@ -105,6 +117,31 @@ export default function GlobalSearch({
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const latestRequest = React.useRef(0);
+
+  React.useEffect(() => {
+    session.update({ query, filter: resultFilter });
+  }, [query, resultFilter]);
+
+  // Reopened with the last search: its text is selected (typing replaces it)
+  // and the results are where they were left.
+  // Two frames: the dialog's portal mounts, then the list keeps its first
+  // item in view; the saved position goes on after both.
+  React.useEffect(() => {
+    const kept = restoredQuery();
+    if (!kept) return;
+    const top = session.scrollOf(kept);
+    let frame = window.requestAnimationFrame(() => {
+      frame = window.requestAnimationFrame(() => {
+        inputRef.current?.select();
+        if (listRef.current && top > 0) listRef.current.scrollTop = top;
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+  const rememberScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const kept = session.get();
+    if (kept.resultsFor && kept.resultsFor === kept.query.trim()) session.update({ scrollTop: event.currentTarget.scrollTop });
+  };
 
   React.useEffect(() => {
     if (!open) return;
@@ -173,10 +210,11 @@ export default function GlobalSearch({
     if (!open || debouncedQuery.length < MIN_CHARS) return;
 
     const cacheKey = debouncedQuery.toLowerCase();
-    const cached = cache.get(cacheKey);
+    const cached = cache.get(cacheKey) ?? session.resultsOf(debouncedQuery);
     if (cached) {
       setResults(cached);
       setLoading(false);
+      if (session.get().resultsFor !== debouncedQuery) session.update({ resultsFor: debouncedQuery, results: cached, scrollTop: 0 });
       return;
     }
 
@@ -215,6 +253,8 @@ export default function GlobalSearch({
 
       setResults(nextResults);
       cache.set(cacheKey, nextResults);
+      session.update({ resultsFor: debouncedQuery, results: nextResults, scrollTop: 0 });
+      if (listRef.current) listRef.current.scrollTop = 0;
       setLoading(false);
     })().catch((reason: unknown) => {
       if (latestRequest.current !== requestId) return;
@@ -225,13 +265,23 @@ export default function GlobalSearch({
     });
   }, [open, debouncedQuery]);
 
-  const reset = () => {
+  // Clear (x): a new, empty search.
+  const startOver = () => {
+    session.clear();
     setQuery('');
     setDebouncedQuery('');
     setResults(EMPTY_RESULTS);
     setResultFilter('all');
     setLoading(false);
     setError(null);
+    inputRef.current?.focus();
+  };
+
+  // Closed by the person (Back arrow, Esc, click outside): Back to this page
+  // later should not reopen it. The search itself is still kept.
+  const dismiss = () => {
+    clearSearchReopen();
+    onOpenChange(false);
   };
 
   const remember = (kind: SearchKind, item: Basic) => {
@@ -248,7 +298,8 @@ export default function GlobalSearch({
   const closeAndNavigate = (kind: SearchKind, item: Basic) => {
     remember(kind, item);
     void loadTitlePage();
-    reset();
+    // Back from the title reopens this window with the same search.
+    markSearchToReopen();
     const params: Record<string, string> = { kind, id: String(item.id) };
     if (kind === 'anime' && item.malId) params.malId = String(item.malId);
     if (kind === 'anime' && item.sourceProvider === 'tmdb') {
@@ -261,7 +312,7 @@ export default function GlobalSearch({
 
   const closeAndBrowse = (title: string, api: string, kind: SearchKind) => {
     void loadSeeAllPage();
-    reset();
+    markSearchToReopen();
     navigate('see-all', { title, api, kind });
     onOpenChange(false);
   };
@@ -279,8 +330,8 @@ export default function GlobalSearch({
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        onOpenChange(nextOpen);
-        if (!nextOpen) reset();
+        if (nextOpen) onOpenChange(true);
+        else dismiss();
       }}
     >
       <DialogContent
@@ -294,10 +345,11 @@ export default function GlobalSearch({
 
         <Command shouldFilter={false} className="rounded-none bg-transparent text-white [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:px-5 [&_[cmdk-group-heading]]:pb-2 [&_[cmdk-group-heading]]:pt-5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-white/60">
           <div className="flex items-center border-b border-white/[0.08] px-2 py-2 [&>[data-slot=command-input-wrapper]]:min-w-0 [&>[data-slot=command-input-wrapper]]:flex-1">
-            <button type="button" aria-label="Go back" onClick={() => onOpenChange(false)} className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+            <button type="button" aria-label="Go back" onClick={dismiss} className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
               <ChevronLeft className="h-6 w-6" aria-hidden="true" />
             </button>
             <CommandInput
+              ref={inputRef}
               autoFocus
               aria-label="Search movies, series, and anime"
               placeholder="Search a title, cast, or keyword"
@@ -305,9 +357,14 @@ export default function GlobalSearch({
               value={query}
               onValueChange={setQuery}
             />
+            {query ? (
+              <button type="button" aria-label="Clear search" onClick={startOver} className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null}
           </div>
 
-          <CommandList aria-busy={loading} className="app-scrollbar max-h-[67vh] overflow-y-auto px-2 pb-2">
+          <CommandList ref={listRef} onScroll={rememberScroll} aria-busy={loading} className="app-scrollbar max-h-[67vh] overflow-y-auto px-2 pb-2">
             {showDiscovery ? (
               <>
                 <section className="border-b border-white/[0.08] px-3 py-4" aria-labelledby="recent-searches-heading">

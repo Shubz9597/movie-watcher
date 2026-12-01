@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { RouterProvider } from './lib/router-adapter';
 import AppHeader from './components/AppHeader';
 import { ConnectionBanner } from './components/shared/ConnectionBanner';
@@ -62,18 +62,47 @@ function useHashRouter() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  const navigate = (path: string, params: Record<string, string> = {}, options?: { replace?: boolean }) => {
+  const navigate = useCallback((path: string, params: Record<string, string> = {}, options?: { replace?: boolean }) => {
     const query = new URLSearchParams(params).toString();
     const hash = query ? `${path}?${query}` : path;
     if (options?.replace) window.location.replace(`#${hash}`);
     else window.location.hash = hash;
-  };
+  }, []);
 
-  return { route, navigate };
+  // Back to the previous page; the first page of a session goes Home.
+  const goBack = useCallback(() => {
+    if (window.history.length > 1) window.history.back();
+    else navigate('home', {}, { replace: true });
+  }, [navigate]);
+
+  // Alt+Left and the mouse's back button, as in a browser (the player page
+  // has its own keys and Back).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey && event.key === 'ArrowLeft' && !window.location.hash.startsWith('#player')) {
+        event.preventDefault();
+        goBack();
+      }
+    };
+    const onMouse = (event: MouseEvent) => {
+      if (event.button === 3 && !window.location.hash.startsWith('#player')) {
+        event.preventDefault();
+        goBack();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('mouseup', onMouse);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('mouseup', onMouse);
+    };
+  }, [goBack]);
+
+  return { route, navigate, goBack };
 }
 
 export default function App() {
-  const { route, navigate } = useHashRouter();
+  const { route, navigate, goBack } = useHashRouter();
   const [catalogState, setCatalogState] = useState<CatalogState>({
     status: 'checking',
     issue: '',
@@ -134,7 +163,7 @@ export default function App() {
         <WindowChrome />
         {!isPlayerPage ? (
           <>
-            <AppHeader navigate={navigate} routePath={route.path} />
+            <AppHeader navigate={navigate} routePath={route.path} onBack={goBack} />
             {/* As on the phone: Reconnecting… / Server offline / Connected. */}
             <ConnectionBanner stickTo="top-[6.5rem]" />
             <UpdateBanner stickTo="top-[6.5rem]" />

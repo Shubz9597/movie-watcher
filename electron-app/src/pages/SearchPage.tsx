@@ -14,6 +14,7 @@ import { FOCUS_RING_CLASS } from '../lib/design-tokens';
 import { loadTitlePage } from '../lib/route-loaders';
 import { resultLabel } from '../lib/search-franchise';
 import { uniqueRecentSearches } from '../lib/search-order';
+import { createSearchSession, SEARCH_RESET_EVENT } from '../lib/search-session';
 
 type Basic = {
   id: number;
@@ -75,17 +76,53 @@ const IDLE_SOURCE: SourceState = { status: 'idle', items: [] };
 const PENDING_SOURCE: SourceState = { status: 'pending', items: [] };
 const FAILED_SOURCE: SourceState = { status: 'failed', items: [] };
 
+// Kept until the app closes: Back from a title returns to the same search.
+const session = createSearchSession<Basic[]>();
+
 export default function SearchPage(props: { navigate: (path: string, params?: Record<string, string>) => void }) {
   const { navigate } = props;
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const [query, setQuery] = React.useState('');
-  const [debounced, setDebounced] = React.useState('');
-  const [tmdbState, setTmdbState] = React.useState<SourceState>(IDLE_SOURCE);
+  const resultsRef = React.useRef<HTMLDivElement>(null);
+  const [query, setQuery] = React.useState(() => session.get().query);
+  const [debounced, setDebounced] = React.useState(() => session.get().query.trim());
+  const [tmdbState, setTmdbState] = React.useState<SourceState>(() => {
+    const kept = session.resultsOf(session.get().query.trim());
+    return kept ? { status: 'ready', items: kept } : IDLE_SOURCE;
+  });
   const [recent, setRecent] = React.useState<RecentEntry[]>(() => loadRecent());
 
+  // A fresh search gets the keyboard; a restored one shows its results.
   React.useEffect(() => {
+    if (!session.get().query.trim()) inputRef.current?.focus();
+  }, []);
+
+  React.useEffect(() => {
+    session.update({ query });
+  }, [query]);
+
+  // Back from a title: the results list returns to where it was.
+  React.useLayoutEffect(() => {
+    const top = session.scrollOf(session.get().query.trim());
+    if (top > 0 && resultsRef.current) resultsRef.current.scrollTop = top;
+  }, []);
+  const rememberScroll = React.useCallback((event: React.UIEvent<HTMLDivElement>) => {
+    const kept = session.get();
+    // Only the results list's position; the idle page starts at the top.
+    if (kept.resultsFor && kept.resultsFor === kept.query.trim()) session.update({ scrollTop: event.currentTarget.scrollTop });
+  }, []);
+
+  const startOver = React.useCallback(() => {
+    session.clear();
+    setQuery('');
+    setDebounced('');
+    if (resultsRef.current) resultsRef.current.scrollTop = 0;
     inputRef.current?.focus();
   }, []);
+  // The Search tab tapped while already on Search.
+  React.useEffect(() => {
+    window.addEventListener(SEARCH_RESET_EVENT, startOver);
+    return () => window.removeEventListener(SEARCH_RESET_EVENT, startOver);
+  }, [startOver]);
 
   // Something to pick from before typing: what's popular now, films and
   // series in turn. Best effort: the page is complete without it.
@@ -128,7 +165,13 @@ export default function SearchPage(props: { navigate: (path: string, params?: Re
   React.useEffect(() => {
     if (!active) {
       setTmdbState(IDLE_SOURCE);
-        return;
+      return;
+    }
+    // Restored from the last visit: no new request, no flash of "Searching…".
+    const kept = session.resultsOf(debounced);
+    if (kept) {
+      setTmdbState({ status: 'ready', items: kept });
+      return;
     }
     let cancelled = false;
     setTmdbState(PENDING_SOURCE);
@@ -164,6 +207,8 @@ export default function SearchPage(props: { navigate: (path: string, params?: Re
           });
         }
         setTmdbState({ status: 'ready', items });
+        session.update({ resultsFor: debounced, results: items, scrollTop: 0 });
+        if (resultsRef.current) resultsRef.current.scrollTop = 0;
       },
       () => { if (!cancelled) setTmdbState(FAILED_SOURCE); },
     );
@@ -253,7 +298,7 @@ export default function SearchPage(props: { navigate: (path: string, params?: Re
           <button
             type="button"
             aria-label="Clear search"
-            onClick={() => setQuery('')}
+            onClick={startOver}
             className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-white/70 hover:text-white ${FOCUS_RING_CLASS}`}
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -261,7 +306,7 @@ export default function SearchPage(props: { navigate: (path: string, params?: Re
         ) : null}
       </div>
 
-      <div className="app-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain pb-8" aria-label="Search results" role="region">
+      <div ref={resultsRef} onScroll={rememberScroll} className="app-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain pb-8" aria-label="Search results" role="region">
       {!active ? (
         <div className="mt-8 space-y-10">
           {recent.length ? (

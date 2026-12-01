@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ProfileButton } from './shared/ProfileGate';
-import { LibraryBig, Search, Settings } from 'lucide-react';
+import { ChevronLeft, LibraryBig, Search, Settings } from 'lucide-react';
 import { loadSeeAllPage } from '../lib/route-loaders';
+import { shouldReopenSearch } from '../lib/search-session';
 import torWatchLogo from '../assets/torwatch-app-icon.png';
 
 const loadGlobalSearch = () => import('./GlobalSearch');
@@ -10,7 +11,7 @@ const DesktopSettingsDialog = lazy(() => import('./shared/DesktopSettingsDialog'
 
 type Navigate = (path: string, params?: Record<string, string>) => void;
 
-export default function AppHeader({ navigate, routePath = 'home' }: { navigate: Navigate; routePath?: string }) {
+export default function AppHeader({ navigate, routePath = 'home', onBack }: { navigate: Navigate; routePath?: string; onBack?: () => void }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
@@ -26,6 +27,18 @@ export default function AppHeader({ navigate, routePath = 'home' }: { navigate: 
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Back to the page a search result was picked from reopens the search
+  // window with that search (marked on the history entry when picked).
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      if (!shouldReopenSearch(event.state)) return;
+      void loadGlobalSearch();
+      setSearchOpen(true);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   useEffect(() => {
@@ -61,6 +74,17 @@ export default function AppHeader({ navigate, routePath = 'home' }: { navigate: 
   return (
     <header className="app-header sticky top-10 z-40 border-b border-white/[0.08] bg-[#0a0a0a]/95 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-4 px-5 md:px-8 xl:px-12">
+        {onBack && routePath !== 'home' ? (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back"
+            title="Back (Alt+Left)"
+            className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/75 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+          >
+            <ChevronLeft className="h-6 w-6" strokeWidth={1.7} aria-hidden="true" />
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={() => navigate('home')}
