@@ -166,6 +166,12 @@ type Service struct {
 	failures  *Cache
 	flights   singleflight.Group
 	slots     chan struct{}
+	// backgroundSlots serve work nobody is waiting on (recommendations), so
+	// a title someone opened is never queued behind it.
+	backgroundSlots chan struct{}
+	// timeouts counts each provider's timeouts in a row (reset on an answer).
+	timeoutMu sync.Mutex
+	timeouts  map[string]int
 	workMu    sync.Mutex
 	work      sync.WaitGroup
 	closed    bool
@@ -178,12 +184,14 @@ type Service struct {
 func NewService(providers []Provider, options Options) *Service {
 	options = options.withDefaults()
 	return &Service{
-		options:   options,
-		cache:     NewCache(options.CacheMaxEntries),
-		providers: slices.Clone(providers),
-		failures:  NewCache(options.CacheMaxEntries),
-		slots:     make(chan struct{}, 8),
-		cancels:   make(map[uint64]context.CancelFunc),
+		options:         options,
+		cache:           NewCache(options.CacheMaxEntries),
+		providers:       slices.Clone(providers),
+		failures:        NewCache(options.CacheMaxEntries),
+		slots:           make(chan struct{}, 8),
+		backgroundSlots: make(chan struct{}, 4),
+		timeouts:        make(map[string]int),
+		cancels:         make(map[uint64]context.CancelFunc),
 	}
 }
 

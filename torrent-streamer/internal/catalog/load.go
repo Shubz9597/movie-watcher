@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"strconv"
 	"sync"
@@ -24,6 +25,50 @@ type providerFailure struct{ err error }
 // slowAnswerFailureTTL pauses a provider that timed out only briefly.
 const slowAnswerFailureTTL = 5 * time.Second
 
+// maxTimeoutPause bounds the pause of a provider that keeps timing out (down,
+// or unreachable from this network): 5s, 10s, 20s … up to this.
+const maxTimeoutPause = 2 * time.Minute
+
+// errProvidersBusy: every connection slot stayed taken while this call
+// waited. That is load on this server, not a fault of the provider, so it
+// never pauses the provider for everyone else (2026-12-02: a recommendations
+// refresh queued ~60 calls, their waits counted against each provider's
+// time, and TMDb and Cinemeta were paused right as a title was opened).
+var errProvidersBusy = fmt.Errorf("catalog: providers busy: %w", context.DeadlineExceeded)
+
+type backgroundKey struct{}
+
+// WithBackground marks catalog work that nobody is waiting on, such as a
+// recommendations refresh. It uses its own few connection slots, so pages
+// people open keep theirs.
+func WithBackground(ctx context.Context) context.Context {
+	return context.WithValue(ctx, backgroundKey{}, true)
+}
+
+func isBackground(ctx context.Context) bool {
+	background, _ := ctx.Value(backgroundKey{}).(bool)
+	return background
+}
+
+// timeoutPause records one more timeout in a row for the provider and
+// returns how long to pause it.
+func (s *Service) timeoutPause(provider string) time.Duration {
+	s.timeoutMu.Lock()
+	defer s.timeoutMu.Unlock()
+	s.timeouts[provider]++
+	pause := min(s.options.FailureTTL, slowAnswerFailureTTL)
+	for i := 1; i < s.timeouts[provider] && pause < maxTimeoutPause; i++ {
+		pause *= 2
+	}
+	return min(pause, maxTimeoutPause)
+}
+
+func (s *Service) answered(provider string) {
+	s.timeoutMu.Lock()
+	delete(s.timeouts, provider)
+	s.timeoutMu.Unlock()
+}
+
 // Close cancels and joins shared loads and stale-cache refreshes. An operation
 // can outlive one disconnected caller, but cannot outlive the service.
 func (s *Service) Close() {
@@ -37,6 +82,12 @@ func (s *Service) Close() {
 }
 
 func (s *Service) ownedCall(ctx context.Context, call func(context.Context) providerReply) providerReply {
+	return s.ownedWork(ctx, min(s.options.ProviderTimeout, s.options.RequestTimeout), call)
+}
+
+// ownedWork runs shared work with the given deadline (0: none, the work sets
+// its own) that only Close can cancel.
+func (s *Service) ownedWork(ctx context.Context, deadline time.Duration, call func(context.Context) providerReply) providerReply {
 	s.workMu.Lock()
 	if s.closed {
 		s.workMu.Unlock()
@@ -45,7 +96,10 @@ func (s *Service) ownedCall(ctx context.Context, call func(context.Context) prov
 	// Singleflight work is shared across requests. A caller may cancel its wait
 	// independently; the network call keeps its own short deadline and Close
 	// owns cancellation on shutdown.
-	callCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), min(s.options.ProviderTimeout, s.options.RequestTimeout))
+	callCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	if deadline > 0 {
+		callCtx, cancel = context.WithTimeout(context.WithoutCancel(ctx), deadline)
+	}
 	s.nextWork++
 	id := s.nextWork
 	s.cancels[id] = cancel
@@ -107,16 +161,34 @@ func (s *Service) fetchFlight(ctx context.Context, provider, key string, fetch f
 		if err := s.failed(provider, key); err != nil {
 			return providerReply{err: err}, nil
 		}
-		reply := s.ownedCall(ctx, func(callCtx context.Context) providerReply {
+		reply := s.ownedWork(ctx, 0, func(workCtx context.Context) providerReply {
 			// Eight concurrent network calls across all providers bound bursts
-			// when several page rails or clients miss the cache together.
-			select {
-			case s.slots <- struct{}{}:
-				defer func() { <-s.slots }()
-			case <-callCtx.Done():
-				return providerReply{err: callCtx.Err()}
+			// when several page rails or clients miss the cache together;
+			// background work has its own four.
+			slots := s.slots
+			if isBackground(ctx) {
+				slots = s.backgroundSlots
 			}
+			// The wait for a slot is bounded on its own: the provider's time
+			// starts only once it is actually asked.
+			waitCtx, stopWaiting := context.WithTimeout(workCtx, s.options.RequestTimeout)
+			select {
+			case slots <- struct{}{}:
+				stopWaiting()
+				defer func() { <-slots }()
+			case <-waitCtx.Done():
+				stopWaiting()
+				if err := workCtx.Err(); err != nil {
+					return providerReply{err: err}
+				}
+				return providerReply{err: errProvidersBusy}
+			}
+			callCtx, cancel := context.WithTimeout(workCtx, min(s.options.ProviderTimeout, s.options.RequestTimeout))
+			defer cancel()
 			value, err := fetch(callCtx)
+			if err == nil || !errors.Is(err, context.DeadlineExceeded) {
+				s.answered(provider)
+			}
 			if err == nil {
 				s.cache.Set(provider, key, value, s.options.CacheTTL)
 			} else if !errors.Is(err, context.Canceled) {
@@ -132,8 +204,9 @@ func (s *Service) fetchFlight(ctx context.Context, provider, key string, fetch f
 				} else if errors.Is(err, context.DeadlineExceeded) {
 					// One slow answer is not an outage: a 30s pause for a
 					// single timeout made every search in that window report
-					// "all catalog providers failed" (2026-11-10).
-					ttl = min(ttl, slowAnswerFailureTTL)
+					// "all catalog providers failed" (2026-11-10). Timeouts in
+					// a row (a provider that is down) pause it longer.
+					ttl = s.timeoutPause(provider)
 				}
 				log.Printf("[catalog] %s paused %s after: %v", provider, ttl.Round(time.Second), err)
 				s.failures.Set(provider, failureKey, providerFailure{err: err}, ttl)

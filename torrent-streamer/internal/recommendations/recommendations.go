@@ -549,6 +549,9 @@ func (s *Service) Warm() {
 
 // compute builds one ranked result against the given revision.
 func (s *Service) compute(ctx context.Context, revision int64) (Result, error) {
+	// Nobody opened these titles: their lookups never take the connection
+	// slots of pages people are waiting on.
+	ctx = catalog.WithBackground(ctx)
 	if s.taste != nil {
 		return s.computeFromTaste(ctx, revision)
 	}
