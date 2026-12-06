@@ -610,7 +610,6 @@ const { indicator: pullIndicator } = usePullToRefresh(() => setRefreshKey((key) 
 
       <div className="mx-auto max-w-[1600px] space-y-6">
         <div className="title-topline flex flex-wrap items-center justify-between gap-3 text-sm text-white">
-          <div className="hidden lg:block"><PageBackButton /></div>
           <div className="type-caption text-numeric flex flex-wrap items-center gap-2 font-medium text-white/70">
             {release.state !== 'released' ? (
               <span className="rounded-full border border-[#ffc285]/40 bg-black/20 px-3 py-1.5 text-[#ffc285] backdrop-blur">

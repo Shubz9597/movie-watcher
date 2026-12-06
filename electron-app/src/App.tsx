@@ -20,6 +20,7 @@ import {
   loadTitlePage,
   loadWatchPage,
   loadRecommendationsPage,
+  loadSearchPage,
 } from './lib/route-loaders';
 import type { CatalogState } from './types/electron';
 
@@ -42,6 +43,7 @@ const SeeAllPage = lazy(loadSeeAllPage);
 const WatchPage = lazy(loadWatchPage);
 const PlayerPage = lazy(loadPlayerPage);
 const RecommendationsAllPage = lazy(loadRecommendationsPage);
+const SearchPage = lazy(loadSearchPage);
 
 // Simple hash-based router
 function useHashRouter() {
@@ -153,7 +155,7 @@ export default function App() {
   }
 
   const isPlayerPage = route.path === 'player';
-  const isKnownRoute = ['home', 'title', 'see-all', 'watch', 'player', 'library', 'library-category', 'recommendations'].includes(route.path);
+  const isKnownRoute = ['home', 'title', 'see-all', 'watch', 'player', 'library', 'library-category', 'recommendations', 'search'].includes(route.path);
 
   return (
     <PlatformProvider platform={electronPlatform}>
@@ -171,7 +173,7 @@ export default function App() {
             <ProfileGate />
           </>
         ) : null}
-        <main className={isPlayerPage ? '' : 'pb-16'}>
+        <main className={isPlayerPage || route.path === 'search' ? '' : 'pb-16'}>
           <Suspense fallback={<RouteFallback />}>
             {route.path === 'home' && <HomePage navigate={navigate} />}
             {route.path === 'library' && (
@@ -213,6 +215,13 @@ export default function App() {
             )}
             {route.path === 'recommendations' && (
               <RecommendationsAllPage navigate={navigate} />
+            )}
+            {route.path === 'search' && (
+              // The phone's search page, in a frame below the header so its
+              // results scroll (and are kept on Back) on their own.
+              <div className="desktop-search-frame">
+                <SearchPage navigate={navigate} />
+              </div>
             )}
             {route.path === 'watch' && (
               <WatchPage

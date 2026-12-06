@@ -5,7 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from '../lib/router-adapter';
 import { Button } from './ui/button';
 import { ArrowDown, ArrowUp, Loader2, Play, RotateCcw } from 'lucide-react';
-import PlaybackSplitButton from './PlaybackSplitButton';
+import ExternalPlayerButton from './ExternalPlayerButton';
 import { getVodBase } from '../lib/api-client';
 import { resolveTorrentSource, searchMovieTorrents, searchAnimeTorrents } from '../lib/services/torrent-search-service';
 import { mapSourceError } from '../lib/source-error';
@@ -443,7 +443,7 @@ export default function TorrentPanel({
                 >
                   <div className="px-5 py-4">
                     <div className="flex items-start gap-3 sm:items-center sm:justify-between">
-                      <button type="button" aria-label={`Play source ${t.title}`} onClick={() => { setSelectedKey(torrentActionKey); void playInMpv(t); }} disabled={Boolean(busyActionId)} className={`source-play inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-white text-black disabled:opacity-50 sm:hidden ${FOCUS_RING_CLASS}`}>
+                      <button type="button" aria-label={`Play source ${t.title}`} onClick={() => { setSelectedKey(torrentActionKey); void playInMpv(t); }} disabled={Boolean(busyActionId)} className={`source-play inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-white text-black disabled:opacity-50 ${FOCUS_RING_CLASS}`}>
                         {busyActionId === playActionId ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Play className="h-5 w-5 fill-current" aria-hidden="true" />}
                       </button>
                       {/* WF06: tapping a row selects it --- playback is a
@@ -493,35 +493,15 @@ export default function TorrentPanel({
                             </div>
                         </div>
                       </button>
-                      <div className="hidden shrink-0 gap-2 sm:flex">
+                      <div className="hidden shrink-0 items-center gap-2 sm:flex">
                             {isElectron ? (
-                              <PlaybackSplitButton
-                                onPlay={() => {
-                                  // Title only: torrent rows carry the magnet URI.
-                                  console.log('[TorrentPanel] Play clicked:', t.title);
-                                  setSelectedKey(torrentActionKey);
-                                  void playInMpv(t);
-                                }}
-                                onOpenExternal={() => void openInExternalPlayer(t)}
+                              <ExternalPlayerButton
+                                onOpen={() => void openInExternalPlayer(t)}
                                 disabled={Boolean(busyActionId)}
-                                playBusy={busyActionId === playActionId}
-                                externalBusy={busyActionId === externalActionId}
+                                busy={busyActionId === externalActionId}
+                                label={t.title}
                               />
-                            ) : (
-                              <Button
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  setSelectedKey(torrentActionKey);
-                                  void playInMpv(t);
-                                }}
-                                disabled={Boolean(busyActionId)}
-                                className="source-play min-h-12 rounded-lg bg-white px-5 text-black hover:bg-white/85"
-                              >
-                                <Play className="mr-2 h-4 w-4 fill-current" aria-hidden="true" />
-                                {busyActionId === playActionId ? 'Opening…' : 'Play'}
-                              </Button>
-                            )}
+                            ) : null}
                             <NativeDownloadButton
                               selection={{
                                 seriesId: defaultSeriesId,

@@ -21,7 +21,7 @@ import { LibraryContextProvider } from '../lib/library-react';
 import { LibraryStore } from '../lib/library-store';
 import { attachLibrarySync, type LibrarySync } from '../lib/library-sync';
 import { getDeviceId } from '../lib/device-id';
-import { loadPlayerPage, loadRecommendationsPage, loadSeeAllPage, loadTitlePage } from '../lib/route-loaders';
+import { loadPlayerPage, loadRecommendationsPage, loadSearchPage, loadSeeAllPage, loadTitlePage } from '../lib/route-loaders';
 import { RouterProvider } from '../lib/router-adapter';
 import { AppShell } from '../components/shared/AppShell';
 import { goBackHash, initializeHashNavigation, navigateHash } from '../lib/hash-navigation';
@@ -34,7 +34,7 @@ import { BrowserConnection, BrowserStorage, resolveBrowserOriginSource } from '.
 const TitlePage = lazy(loadTitlePage);
 const SeeAllPage = lazy(loadSeeAllPage);
 const PlayerPage = lazy(loadPlayerPage);
-const SearchPage = lazy(() => import('../pages/SearchPage'));
+const SearchPage = lazy(loadSearchPage);
 const DownloadsPage = lazy(() => import('../pages/DownloadsPage'));
 const RecommendationsAllPage = lazy(loadRecommendationsPage);
 

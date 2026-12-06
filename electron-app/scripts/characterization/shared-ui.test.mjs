@@ -158,9 +158,12 @@ test("desktop Library destination has visual weight beside Search", () => {
 
 test("shared header does not require requestIdleCallback on Safari or WKWebView", () => {
   const header = readFileSync("src/components/AppHeader.tsx", "utf8");
-  assert.match(header, /typeof window\.requestIdleCallback === 'function'/, "the optional idle API is feature-detected");
-  assert.match(header, /window\.setTimeout\(preload, 250\)/, "a non-blocking timer fallback preloads search on WebKit");
-  assert.match(header, /window\.clearTimeout\(timeoutId\)/, "the fallback timer is cleaned up when the header unmounts");
+  // Search is a page now (no pop-up to preload); any idle work must stay
+  // feature-detected, since WebKit lacks the API.
+  if (/requestIdleCallback/.test(header)) {
+    assert.match(header, /typeof window\.requestIdleCallback === 'function'/, "the optional idle API is feature-detected");
+  }
+  assert.doesNotMatch(header, /^\s*window\.requestIdleCallback\(/m, "never called unguarded");
 });
 
 test("CatalogFilters offers an inline desktop panel and a compact-screen selection sheet", () => {

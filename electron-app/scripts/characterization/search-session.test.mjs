@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clearSearchReopen, createSearchSession, markSearchToReopen, shouldReopenSearch } from '../../src/lib/search-session.ts';
+import { createSearchSession } from '../../src/lib/search-session.ts';
 
 test('the last search is kept with its results and scroll until cleared', () => {
   const session = createSearchSession();
@@ -18,20 +18,4 @@ test('the last search is kept with its results and scroll until cleared', () => 
   assert.equal(session.get().query, '');
   assert.equal(session.get().filter, 'all');
   assert.equal(session.resultsOf('Naruto'), null);
-});
-
-test('Back reopens search only on the entry a result was picked from', () => {
-  const history = { state: { torwatchHistoryIndex: 3 }, replaceState(state) { this.state = state; } };
-  assert.equal(shouldReopenSearch(history.state), false);
-  markSearchToReopen(history);
-  assert.equal(shouldReopenSearch(history.state), true);
-  // Other state on the entry is kept.
-  assert.equal(history.state.torwatchHistoryIndex, 3);
-  clearSearchReopen(history);
-  assert.equal(shouldReopenSearch(history.state), false);
-  assert.equal(shouldReopenSearch(null), false);
-  // An entry with no state (desktop hash navigation) can be marked too.
-  const bare = { state: null, replaceState(state) { this.state = state; } };
-  markSearchToReopen(bare);
-  assert.equal(shouldReopenSearch(bare.state), true);
 });

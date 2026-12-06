@@ -185,6 +185,17 @@
 
 .shelf-see-all svg { flex-shrink: 0; }
 
+/* Desktop window: the search page fills the space under the title bar
+   (40px) and header (76px); its results scroll inside it. */
+.desktop-search-frame { height: calc(100vh - 116px); }
+
+/* The header's Back (desktop window and wide screens) replaces the page's
+   own; the phone shell has its own Back as well. One Back per screen. */
+.app-surface .page-back-control { display: none; }
+@media (min-width: 1024px) {
+  .torwatch-app-shell .page-back-control { display: none; }
+}
+
 @media (max-width: 1023px) {
   .torwatch-app-shell .page-back-control { display: none; }
   .torwatch-app-shell .player-transition {

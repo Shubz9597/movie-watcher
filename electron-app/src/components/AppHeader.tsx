@@ -1,71 +1,35 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ProfileButton } from './shared/ProfileGate';
 import { ChevronLeft, LibraryBig, Search, Settings } from 'lucide-react';
 import { loadSeeAllPage } from '../lib/route-loaders';
-import { shouldReopenSearch } from '../lib/search-session';
+import { SEARCH_FOCUS_EVENT } from '../lib/search-session';
+import { loadSearchPage } from '../lib/route-loaders';
 import torWatchLogo from '../assets/torwatch-app-icon.png';
 
-const loadGlobalSearch = () => import('./GlobalSearch');
-const GlobalSearch = lazy(loadGlobalSearch);
 const DesktopSettingsDialog = lazy(() => import('./shared/DesktopSettingsDialog').then((module) => ({ default: module.DesktopSettingsDialog })));
 
 type Navigate = (path: string, params?: Record<string, string>) => void;
 
 export default function AppHeader({ navigate, routePath = 'home', onBack }: { navigate: Navigate; routePath?: string; onBack?: () => void }) {
-  const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const searchTriggerRef = useRef<HTMLButtonElement>(null);
+
+  // Search is the same page as on the phone (posters, last search kept).
+  // Opening it puts the cursor in its box with the last search selected.
+  const openSearch = () => {
+    if (routePath !== 'search') navigate('search');
+    window.setTimeout(() => window.dispatchEvent(new Event(SEARCH_FOCUS_EVENT)), routePath === 'search' ? 0 : 120);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const isCmdK = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
-      if (isCmdK) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        void loadGlobalSearch();
-        setSearchOpen(true);
+        openSearch();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  // Back to the page a search result was picked from reopens the search
-  // window with that search (marked on the history entry when picked).
-  useEffect(() => {
-    const onPopState = (event: PopStateEvent) => {
-      if (!shouldReopenSearch(event.state)) return;
-      void loadGlobalSearch();
-      setSearchOpen(true);
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-
-  useEffect(() => {
-    const preload = () => void loadGlobalSearch();
-    // Safari/WKWebView does not consistently provide requestIdleCallback.
-    // The header is first mounted after a successful server connection, so
-    // calling it unconditionally turned that transition into a caught blank-
-    // screen error on iOS. A short timer preserves the non-blocking preload.
-    if (typeof window.requestIdleCallback === 'function') {
-      const idleId = window.requestIdleCallback(preload, { timeout: 2_000 });
-      return () => window.cancelIdleCallback?.(idleId);
-    }
-    const timeoutId = window.setTimeout(preload, 250);
-    return () => window.clearTimeout(timeoutId);
-  }, []);
-
-  const setSearchDialogOpen = (nextOpen: boolean) => {
-    setSearchOpen(nextOpen);
-    if (!nextOpen) {
-      window.requestAnimationFrame(() => searchTriggerRef.current?.focus());
-    }
-  };
-
-  const openSearch = () => {
-    void loadGlobalSearch();
-    setSearchOpen(true);
-  };
+  });
 
   const browse = (title: string, api: string, kind: string) => {
     navigate('see-all', { title, api, kind });
@@ -144,28 +108,18 @@ export default function AppHeader({ navigate, routePath = 'home', onBack }: { na
             <span className="hidden md:inline">Library</span>
           </button>
           <button
-            ref={searchTriggerRef}
             type="button"
             aria-label="Search titles"
-            aria-haspopup="dialog"
+            aria-current={routePath === 'search' ? 'page' : undefined}
             onClick={openSearch}
-            onPointerEnter={() => void loadGlobalSearch()}
-            onFocus={() => void loadGlobalSearch()}
+            onPointerEnter={() => void loadSearchPage()}
+            onFocus={() => void loadSearchPage()}
             className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/75 transition hover:border-white/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 md:min-h-11 md:w-72 md:justify-start md:gap-2.5 md:bg-transparent md:px-4 md:py-2 md:text-left md:text-sm md:text-white/65 xl:w-80"
           >
             <Search className="h-4 w-4" strokeWidth={1.7} />
             <span className="hidden md:inline">Search titles</span>
             <kbd className="type-caption ml-auto hidden font-sans text-white/65 md:inline">Ctrl K</kbd>
           </button>
-          {searchOpen ? (
-            <Suspense fallback={<span className="sr-only" role="status">Opening search…</span>}>
-              <GlobalSearch
-                navigate={navigate}
-                open={searchOpen}
-                onOpenChange={setSearchDialogOpen}
-              />
-            </Suspense>
-          ) : null}
           <ProfileButton className="shrink-0" />
           <button
             type="button"

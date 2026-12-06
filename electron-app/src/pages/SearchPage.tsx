@@ -14,7 +14,7 @@ import { FOCUS_RING_CLASS } from '../lib/design-tokens';
 import { loadTitlePage } from '../lib/route-loaders';
 import { resultLabel } from '../lib/search-franchise';
 import { uniqueRecentSearches } from '../lib/search-order';
-import { createSearchSession, SEARCH_RESET_EVENT } from '../lib/search-session';
+import { createSearchSession, SEARCH_FOCUS_EVENT, SEARCH_RESET_EVENT } from '../lib/search-session';
 
 type Basic = {
   id: number;
@@ -123,6 +123,12 @@ export default function SearchPage(props: { navigate: (path: string, params?: Re
     window.addEventListener(SEARCH_RESET_EVENT, startOver);
     return () => window.removeEventListener(SEARCH_RESET_EVENT, startOver);
   }, [startOver]);
+  // Ctrl+K or the header's search box on desktop: type over the last search.
+  React.useEffect(() => {
+    const focusBox = () => { inputRef.current?.focus(); inputRef.current?.select(); };
+    window.addEventListener(SEARCH_FOCUS_EVENT, focusBox);
+    return () => window.removeEventListener(SEARCH_FOCUS_EVENT, focusBox);
+  }, []);
 
   // Something to pick from before typing: what's popular now, films and
   // series in turn. Best effort: the page is complete without it.

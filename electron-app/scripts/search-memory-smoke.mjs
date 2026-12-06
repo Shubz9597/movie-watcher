@@ -1,7 +1,8 @@
 // The last search survives opening a title and coming back: phone Search tab
-// (text, results, scroll; Search tab tapped again starts over) and the
-// desktop search window (Back reopens it with the text selected; closing it
-// by hand means Back does not reopen it). Real pages, fixture catalog.
+// (text, results, scroll; Search tab tapped again starts over) and desktop,
+// where the header's search box and Ctrl+K open the same search page (Back
+// returns to it; Ctrl+K selects the text to type over). Real pages, fixture
+// catalog.
 import assert from 'node:assert/strict';
 import { rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -101,43 +102,33 @@ try {
     console.log('phone: text, results and scroll kept on Back; Search tab again starts over');
   }
 
-  // Desktop: the search window in the header.
+  // Desktop: the header's search box opens the search page.
   {
     const page = await browser.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
     await page.setViewport({ width: 1280, height: 860 });
     await page.goto(`http://127.0.0.1:${port}/__search-memory-smoke.html#home`);
     await page.waitForSelector('#home-page');
     await page.$eval('header button[aria-label="Search titles"]', (el) => el.click());
-    await page.waitForSelector('[role="dialog"] input');
-    await page.type('[role="dialog"] input', 'Interstellar');
-    await page.waitForFunction(() => [...document.querySelectorAll('[role="dialog"] [cmdk-item]')].some((el) => el.textContent.includes('Interstellar 5')));
-    await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] [cmdk-item]')].find((el) => el.textContent.includes('Interstellar 5')).click());
+    await page.waitForSelector('.search-page input');
+    await page.waitForFunction(() => document.activeElement === document.querySelector('.search-page input'));
+    await page.type('.search-page input', 'Interstellar');
+    await page.waitForSelector('[aria-label="Open Interstellar 5"]');
+    assert.equal(await page.$('[role="dialog"]'), null, 'a page, not a pop-up');
+    await page.$eval('[aria-label="Open Interstellar 5"]', (el) => el.click());
     await page.waitForSelector('#title-page');
-    assert.equal(await page.$('[role="dialog"]'), null);
-    // Back (header button) reopens the window with the same search, text selected.
+    // Back (header button) returns to the search page with the same search.
     await page.$eval('header button[aria-label="Back"]', (el) => el.click());
+    await page.waitForSelector('.search-page input');
+    assert.equal(await page.$eval('.search-page input', (el) => el.value), 'Interstellar');
+    assert.ok(await page.$$eval('[aria-label="Search results"] ul button', (els) => els.length) >= 40);
+    // Ctrl+K from another page: the search page, last search selected to type over.
+    await page.evaluate(() => { location.hash = 'home'; });
     await page.waitForSelector('#home-page');
-    await page.waitForSelector('[role="dialog"] input');
-    await page.waitForFunction(() => { const i = document.querySelector('[role="dialog"] input'); return i.selectionStart === 0 && i.selectionEnd === i.value.length && i.value.length > 0; });
-    assert.equal(await page.$eval('[role="dialog"] input', (el) => el.value), 'Interstellar');
-    assert.ok(await page.$$eval('[role="dialog"] [cmdk-item]', (els) => els.filter((el) => el.textContent.includes('Interstellar')).length) >= 12);
-    // Closed by hand: Back to this page later does not reopen it.
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
-    await page.evaluate(() => { location.hash = 'title?kind=movie&id=1'; });
-    await page.waitForSelector('#title-page');
-    await page.evaluate(() => history.back());
-    await page.waitForSelector('#home-page');
-    await new Promise((r) => setTimeout(r, 400));
-    assert.equal(await page.$('[role="dialog"]'), null, 'dismissed search stays closed on Back');
-    // Opening it fresh still shows the last search; Clear empties it.
-    await page.$eval('header button[aria-label="Search titles"]', (el) => el.click());
-    await page.waitForSelector('[role="dialog"] input');
-    assert.equal(await page.$eval('[role="dialog"] input', (el) => el.value), 'Interstellar');
-    await page.$eval('[role="dialog"] button[aria-label="Clear search"]', (el) => el.click());
-    await page.waitForFunction(() => document.querySelector('[role="dialog"] input').value === '');
+    await page.keyboard.down('Control'); await page.keyboard.press('k'); await page.keyboard.up('Control');
+    await page.waitForSelector('.search-page input');
+    await page.waitForFunction(() => { const i = document.querySelector('.search-page input'); return document.activeElement === i && i.selectionStart === 0 && i.selectionEnd === i.value.length && i.value === 'Interstellar'; });
     assert.deepEqual(errors, []); await page.close();
-    console.log('desktop: Back reopens the search with text selected; dismissed stays closed; reopen keeps it; Clear empties');
+    console.log('desktop: header search opens the search page; Back returns to it; Ctrl+K selects the last search');
   }
 } finally {
   await browser?.close(); await server?.close(); await rm(fixture, { force: true });

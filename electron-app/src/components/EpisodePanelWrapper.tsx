@@ -4,7 +4,7 @@ import { userMessage } from '../lib/user-error';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from '../lib/router-adapter';
 import { ArrowLeft, Check, ChevronRight, Clock3, Loader2, Play } from 'lucide-react';
-import PlaybackSplitButton from './PlaybackSplitButton';
+import ExternalPlayerButton from './ExternalPlayerButton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { getTvSeason } from '../lib/services/catalog-gateway';
 import { getCinemetaSeasonMetadata } from '../lib/services/catalog-gateway';
@@ -1341,7 +1341,7 @@ export default function EpisodePanel({
                 return (
                   <div key={torrentRowKey} className={`content-auto-row border-t border-white/[0.08] px-5 py-4 ${torrent.previouslyUsed ? 'bg-white/[0.035]' : ''}`}>
                     <div className="flex items-center justify-between gap-3">
-                      <button type="button" aria-label={`Play source ${torrent.title}`} onClick={() => void playTorrent(torrent)} disabled={Boolean(playBusyId || externalBusyId)} className="episode-source-play inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-white disabled:opacity-50 sm:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+                      <button type="button" aria-label={`Play source ${torrent.title}`} onClick={() => void playTorrent(torrent)} disabled={Boolean(playBusyId || externalBusyId)} className="episode-source-play inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-white disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
                         {playBusyId === torrentRowKey ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Play className="h-5 w-5 fill-current" aria-hidden="true" />}
                       </button>
                       <div className="min-w-0 flex-1">
@@ -1369,13 +1369,12 @@ export default function EpisodePanel({
                           {torrent.seeders ? <span> · {torrent.seeders} seeders</span> : null}
                         </div>
                       </div>
-                      <div className="hidden shrink-0 gap-2 sm:flex">
-                        <PlaybackSplitButton
-                          onPlay={() => void playTorrent(torrent)}
-                          onOpenExternal={() => void downloadTorrentM3U(torrent)}
+                      <div className="hidden shrink-0 items-center gap-2 sm:flex">
+                        <ExternalPlayerButton
+                          onOpen={() => void downloadTorrentM3U(torrent)}
                           disabled={Boolean(playBusyId || externalBusyId)}
-                          playBusy={playBusyId === torrentRowKey}
-                          externalBusy={externalBusyId === torrentRowKey}
+                          busy={externalBusyId === torrentRowKey}
+                          label={torrent.title}
                         />
                         <NativeDownloadButton
                           selection={() => downloadSelectionFor(torrent)}
