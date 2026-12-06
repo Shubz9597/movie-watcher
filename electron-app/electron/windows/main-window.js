@@ -11,10 +11,11 @@ export function createMainBrowserWindow({ iconPath, preloadPath }) {
     y: 100,
     show: true,
     autoHideMenuBar: true,
-    backgroundColor: "#0a0a0a",
+    backgroundColor: "#101112",
     titleBarStyle: "hidden",
     titleBarOverlay: {
-      color: "#0a0a0a",
+      // The title bar and the header under it are one colour (cinema canvas).
+      color: "#101112",
       symbolColor: "#dadbdf",
       height: 40,
     },
