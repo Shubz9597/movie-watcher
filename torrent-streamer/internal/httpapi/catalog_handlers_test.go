@@ -185,7 +185,7 @@ func TestSectionParameterValidation(t *testing.T) {
 		"page too high":       "kind=trending&page=501",
 		"genre not int":       "kind=trending&genre=action",
 		"genre without type":  "kind=trending&genre=28",
-		"type without genre":  "kind=trending&type=movie",
+		"unknown type":        "kind=trending&type=person",
 		"numeric anime genre": "kind=trending&genre=28&type=anime",
 		"invalid anime genre": "kind=trending&genre=Action%3AComedy&type=anime",
 	} {
@@ -193,6 +193,19 @@ func TestSectionParameterValidation(t *testing.T) {
 		mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/v2/catalog/sections?"+query, nil))
 		if recorder.Code != http.StatusBadRequest {
 			t.Fatalf("%s: = %d %s, want 400", name, recorder.Code, recorder.Body.String())
+		}
+	}
+}
+
+func TestSectionOfOneTypeWithoutGenre(t *testing.T) {
+	h := CatalogHandlers{Catalog: catalog.NewService(nil, catalog.Options{})}
+	mux := http.NewServeMux()
+	h.Register(mux)
+	for _, query := range []string{"kind=trending&type=movie", "kind=trending&type=series", "kind=popular&type=anime&page=2"} {
+		recorder := httptest.NewRecorder()
+		mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/v2/catalog/sections?"+query, nil))
+		if recorder.Code != http.StatusOK {
+			t.Fatalf("%s = %d %s, want 200", query, recorder.Code, recorder.Body.String())
 		}
 	}
 }

@@ -222,7 +222,8 @@ test("paged and genre section requests use the additive contract parameters", as
       : { titleIds: ["tmdb:100"], results: rows, page: 3, totalPages: 42 });
   };
   const paged = await bffSectionPage("popular", 3, { fetchImpl }, "movie");
-  assert.match(requests[0], /\/v2\/catalog\/sections\?kind=popular&page=3$/);
+  // Movies or series alone: that type's own list, not a filtered mixed one.
+  assert.match(requests[0], /\/v2\/catalog\/sections\?kind=popular&page=3&type=movie$/);
   assert.equal(paged.totalPages, 42);
   assert.deepEqual(paged.titles, rows);
 
@@ -237,6 +238,11 @@ test("paged and genre section requests use the additive contract parameters", as
   const plain = await bffSectionPage("trending", 1, { fetchImpl });
   assert.match(requests[3], /\/v2\/catalog\/sections\?kind=trending$/);
   assert.equal(plain.totalPages, undefined, "page one without genre keeps the original response shape");
+
+  await bffSectionPage("trending", 1, { fetchImpl }, "series");
+  assert.match(requests[4], /\/v2\/catalog\/sections\?kind=trending&type=series$/);
+  await bffSectionPage("trending", 1, { fetchImpl }, "anime");
+  assert.match(requests[5], /\/v2\/catalog\/sections\?kind=trending$/, "anime keeps the mixed list");
 });
 
 test("gateway exposes genre rails and pages", async () => {

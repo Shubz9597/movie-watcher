@@ -265,8 +265,9 @@ func (h CatalogHandlers) handleSections(w http.ResponseWriter, r *http.Request) 
 			writeCatalogError(w, http.StatusBadRequest, "invalid_request", "type must be movie, series, or anime when genre is set")
 			return
 		}
-	} else if mediaType != "" {
-		writeCatalogError(w, http.StatusBadRequest, "invalid_request", "type is only valid together with genre")
+	} else if mediaType != "" && mediaType != catalog.TypeMovie && mediaType != catalog.TypeSeries && mediaType != catalog.TypeAnime {
+		// Without a genre, type picks one media type's trending/popular list.
+		writeCatalogError(w, http.StatusBadRequest, "invalid_request", "type must be movie, series, or anime")
 		return
 	}
 

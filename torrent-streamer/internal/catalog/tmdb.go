@@ -584,6 +584,38 @@ func (p *TMDb) SectionPage(ctx context.Context, kind string, page int) ([]Title,
 	return titles, payload.TotalPages, err
 }
 
+// TypedSection implements TypedSectionProvider: TMDb's per-type trending
+// lists (today for trending, this week for popular). Anime comes from AniList.
+func (p *TMDb) TypedSection(ctx context.Context, kind string, mediaType TitleType, page int) ([]Title, int, error) {
+	if !p.configured {
+		return nil, 0, errProviderUnavailable
+	}
+	media := ""
+	switch mediaType {
+	case TypeMovie:
+		media = "movie"
+	case TypeSeries:
+		media = "tv"
+	default:
+		return nil, 0, ErrNotFound
+	}
+	window := ""
+	switch kind {
+	case "trending":
+		window = "day"
+	case "popular":
+		window = "week"
+	default:
+		return nil, 0, ErrNotFound
+	}
+	var payload tmdbSearchResponse
+	if err := fetchJSON(ctx, p.http, p.endpoint("/3/trending/"+media+"/"+window, map[string]string{"page": strconv.Itoa(page)}), &payload); err != nil {
+		return nil, 0, err
+	}
+	titles, err := p.titlesFromDiscoverResults(payload, mediaType)
+	return titles, payload.TotalPages, err
+}
+
 // GenreSection implements GenreSectionProvider: media-type scoped discover
 // queries for one TMDb genre id, paged (renderer genre rails, T042.1).
 func (p *TMDb) GenreSection(ctx context.Context, mediaType TitleType, genreID, page int) ([]Title, int, error) {

@@ -318,10 +318,8 @@ export async function bffSection(
 
 export type BffSectionPage = { titles: BffTitle[]; page: number; totalPages?: number };
 
-// bffSectionPage requests one section page. page 1 without a genre keeps the
-// original curated URL; paged/genre requests use the additive contract
-// parameters (T042.1: page 1-500, numeric TMDb genre + movie|series, or
-// named AniList genre + anime).
+// bffSectionPage requests one section page: page 1-500, numeric TMDb genre +
+// movie|series, named AniList genre + anime, or (no genre) movie|series alone.
 export async function bffSectionPage(
   kind: string, page = 1, deps?: BffDeps, type?: BffTitle['type'], genre?: number | string,
 ): Promise<BffSectionPage> {
@@ -330,6 +328,11 @@ export async function bffSectionPage(
   if (genre != null) {
     params.set('genre', String(genre));
     params.set('type', type === 'anime' ? 'anime' : type === 'series' ? 'series' : 'movie');
+  } else if (type === 'movie' || type === 'series') {
+    // One type's own trending/popular list, so "Trending series" is a full
+    // row rather than the few series in a mixed list. Anime keeps the mixed
+    // list, where TMDb's anime join AniList's.
+    params.set('type', type);
   }
   const path = withClientId(`/v2/catalog/sections?${params.toString()}`);
   const payload = await cachedBffCall(path, deps, () =>

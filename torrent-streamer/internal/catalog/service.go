@@ -88,6 +88,14 @@ type PageableSectionProvider interface {
 	SectionPage(ctx context.Context, kind string, page int) ([]Title, int, error)
 }
 
+// TypedSectionProvider serves a trending/popular section of one media type,
+// so a "Trending series" row is a full page of series rather than the few
+// that made it into a mixed movies-and-series list.
+type TypedSectionProvider interface {
+	Provider
+	TypedSection(ctx context.Context, kind string, mediaType TitleType, page int) ([]Title, int, error)
+}
+
 // GenreSectionProvider optionally serves media-type scoped, paged genre
 // sections (renderer genre rails, T042.1).
 type GenreSectionProvider interface {
@@ -748,6 +756,15 @@ func (s *Service) SectionQuery(ctx context.Context, query SectionQuery) SectionR
 			}
 			fetch = func(ctx context.Context) (any, error) {
 				titles, total, err := source.GenreSection(ctx, query.Type, query.GenreID, page)
+				return sectionCacheEntry{Titles: titles, TotalPages: total}, err
+			}
+		case query.Type != "":
+			source, ok := provider.(TypedSectionProvider)
+			if !ok {
+				return providerReply{}
+			}
+			fetch = func(ctx context.Context) (any, error) {
+				titles, total, err := source.TypedSection(ctx, query.Kind, query.Type, page)
 				return sectionCacheEntry{Titles: titles, TotalPages: total}, err
 			}
 		case page > 1:

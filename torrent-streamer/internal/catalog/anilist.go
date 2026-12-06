@@ -194,6 +194,14 @@ func (p *AniList) SectionPage(ctx context.Context, kind string, page int) ([]Tit
 	return titles, 0, nil
 }
 
+// TypedSection implements TypedSectionProvider: AniList only lists anime.
+func (p *AniList) TypedSection(ctx context.Context, kind string, mediaType TitleType, page int) ([]Title, int, error) {
+	if mediaType != TypeAnime {
+		return nil, 0, ErrNotFound
+	}
+	return p.SectionPage(ctx, kind, page)
+}
+
 // NamedGenreSection implements NamedGenreSectionProvider using AniList's
 // genre_in GraphQL filter. Genres are passed as variables, never interpolated
 // into the query document.
