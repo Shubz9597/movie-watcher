@@ -4,6 +4,7 @@ import { createRequire } from "module";
 
 import { applyAspectModeTo } from "./aspect-modes.js";
 import { attachMpvWindow, readNativeWindowId } from "./native-window.js";
+import { applyStreamOptions } from "./stream-options.js";
 import { applySubtitleLook } from "./subtitle-look.js";
 
 export const MPV_NATIVE_EXPORTS = Object.freeze([
@@ -144,6 +145,7 @@ export function createMpvSessionManager({
         if (typeof nextHandle.setOptionString === "function") {
           nextHandle.setOptionString("panscan", "1.0");
         }
+        applyStreamOptions(nextHandle);
         nextHandle.init({});
         applyAspectModeTo(nextHandle, getAspectMode());
         applySubtitleLook(nextHandle);

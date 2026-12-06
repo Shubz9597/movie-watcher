@@ -67,11 +67,14 @@ function createPreviewBridge(): PlayerBridge {
       if (channel === 'mpv:state') {
         pollCount += 1;
         clock += 0.25;
-        const stalled = new URLSearchParams(location.search).get('preview') === 'stall' && pollCount > 4;
+        const preview = new URLSearchParams(location.search).get('preview');
+        const stalled = preview === 'stall' && pollCount > 4;
+        // freeze: the clock stops without mpv saying it is buffering.
+        const frozen = preview === 'freeze' && pollCount > 4;
         return {
           ok: true,
           state: {
-            time: stalled ? 2 : clock,
+            time: stalled || frozen ? 2 : clock,
             duration: 120,
             paused: false,
             volume: 0.82,

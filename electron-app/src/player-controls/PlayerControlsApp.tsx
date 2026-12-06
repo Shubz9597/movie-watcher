@@ -22,6 +22,8 @@ import type { MediaTracksState, PlaybackIdentity, PlayerBridge, PlayerState, Ski
 import { clamp, episodeCodeFromIdentity, formatTime, skipSegmentsFromPayload } from './player-utils';
 import { planTracks, playerTracks, type PlayerTrack } from '../lib/player-tracks';
 import { readShowPlaybackPrefs, saveShowPlaybackPrefs, styleOfTrack, subtitleTrackFor, type ShowPlaybackPrefs } from '../lib/subtitle-style';
+import { savedSubtitleOffset, saveSubtitleOffset, subtitleOffsetKey } from '../lib/subtitle-offsets';
+import { trackStall, type StallClock } from './stall';
 import { audioDisplayNames, languageNameForCode, trackDisplayNames, trackLanguageName } from '../lib/track-labels';
 import { skipActionAt } from '../lib/skip-action';
 
@@ -187,11 +189,15 @@ export function PlayerControlsApp({ bridge }: Props) {
     await invokeSafely('mpv:setMute', nextMute);
   }, [invokeSafely, state.mute]);
 
+  // The subtitle showing now, for remembering its timing (see below).
+  const subtitleOffsetKeyRef = useRef<string | null>(null);
+
   const setSyncDelay = useCallback(async (kind: 'audio' | 'subtitle', value: number) => {
     const next = Math.round(clamp(value, -30, 30) * 10) / 10;
     const field = kind === 'audio' ? 'audioDelay' : 'subtitleDelay';
     const channel = kind === 'audio' ? 'mpv:setAudioDelay' : 'mpv:setSubtitleDelay';
     setState((current) => ({ ...current, [field]: next }));
+    if (kind === 'subtitle') saveSubtitleOffset(subtitleOffsetKeyRef.current, next);
     await invokeSafely(channel, next);
   }, [invokeSafely]);
 
@@ -362,6 +368,8 @@ export function PlayerControlsApp({ bridge }: Props) {
         setHealth({});
         setAspectToast('');
         setBufferingReason('Buffering');
+        stallClockRef.current = null;
+        setWaiting(false);
       }),
       bridge.on('mpv:loadingState', (data) => {
         const next = data && typeof data === 'object' ? data as { status?: string; percentage?: number; failed?: boolean } : {};
@@ -487,6 +495,18 @@ export function PlayerControlsApp({ bridge }: Props) {
     identity.kind === 'anime' || audioTracks.some((track) => trackLanguageName(track.label) === 'Japanese') ? 'ja' : undefined,
   ), [audioTracks, identity.kind]);
   const subtitleNames = useMemo(() => trackDisplayNames(subtitleTracks.map((track) => track.label)), [subtitleTracks]);
+  // A subtitle's timing, once set, comes back whenever the same subtitle is
+  // shown for the same video (mpv starts every subtitle at 0).
+  const subtitleOffsetKeyNow = subtitleOffsetKey(identity, { url: activeSubtitleUrl, embeddedTrack: selectedEmbeddedSub });
+  useEffect(() => {
+    subtitleOffsetKeyRef.current = subtitleOffsetKeyNow;
+    if (!playbackStarted || !subtitleOffsetKeyNow) return;
+    const saved = savedSubtitleOffset(subtitleOffsetKeyNow);
+    if (saved === null) return;
+    setState((current) => ({ ...current, subtitleDelay: saved }));
+    void invokeSafely('mpv:setSubtitleDelay', saved);
+  }, [subtitleOffsetKeyNow, playbackStarted, invokeSafely]);
+
   const currentAudioLanguage = trackLanguageName(audioTracks.find((track) => track.id === selectedAudio)?.label);
   const embeddedDub = subtitleTrackFor(subtitleTracks, SUBTITLE_LANG, 'dub');
   const wantsMatchedDub = mediaTracks.status === 'ready' && !embeddedDub
@@ -566,6 +586,11 @@ export function PlayerControlsApp({ bridge }: Props) {
     return () => window.removeEventListener('resize', place);
   }, [hudVisible, subtitleSize, playbackStarted, isFullscreen, invokeSafely]);
 
+  // Waiting for video (buffering, or playing with the clock standing still):
+  // a spinner in the middle, so it never looks paused or stuck.
+  const stallClockRef = useRef<StallClock | null>(null);
+  const [waiting, setWaiting] = useState(false);
+
   useEffect(() => {
     let active = true;
     let timer = 0;
@@ -574,6 +599,9 @@ export function PlayerControlsApp({ bridge }: Props) {
       if (active && result?.ok && result.state) {
         setState((current) => ({ ...current, ...result.state }));
         if (result.state.buffering) setBufferingReason('Buffering');
+        const stall = trackStall(stallClockRef.current, result.state, performance.now());
+        stallClockRef.current = stall.clock;
+        setWaiting(stall.waiting);
       }
       if (active) timer = window.setTimeout(() => void poll(), POLL_INTERVAL_MS);
     };
@@ -643,7 +671,10 @@ export function PlayerControlsApp({ bridge }: Props) {
     <>
       <div className="click-catcher" id="clickCatcher" onMouseMove={showHud} onClick={togglePlay} onDoubleClick={toggleFullscreen} />
       <div className={`aspect-toast${aspectToast ? ' visible' : ''}`} id="aspectToast" role="status" aria-live="polite">{aspectToast}</div>
-      <div className={`buffering-toast${state.buffering ? ' visible' : ''}`} id="bufferingToast" role="status" aria-live="polite">{bufferingReason}</div>
+      <div className={`buffering-indicator${waiting && playbackStarted ? ' visible' : ''}`} id="bufferingToast" role="status" aria-live="polite">
+        <span className="buffering-spinner" aria-hidden="true" />
+        <span className="buffering-label">{waiting && playbackStarted ? bufferingReason : ''}</span>
+      </div>
       <LoadingOverlay
         identity={identity}
         failed={loadingState.failed}

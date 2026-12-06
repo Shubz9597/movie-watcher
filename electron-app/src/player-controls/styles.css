@@ -925,8 +925,7 @@ html.is-fullscreen .window-drag-surface { display: none; }
   outline-offset: 3px;
 }
 
-.aspect-toast,
-.buffering-toast {
+.aspect-toast {
   position: absolute;
   z-index: 30;
   border: 1px solid rgba(255, 255, 255, .16);
@@ -936,8 +935,7 @@ html.is-fullscreen .window-drag-surface { display: none; }
   backdrop-filter: blur(16px);
 }
 
-.aspect-toast,
-.buffering-toast {
+.aspect-toast {
   left: 50%;
   top: max(20px, env(safe-area-inset-top, 0px));
   padding: 10px 14px;
@@ -947,14 +945,61 @@ html.is-fullscreen .window-drag-surface { display: none; }
   pointer-events: none;
 }
 
-.aspect-toast.visible,
-.buffering-toast.visible {
+.aspect-toast.visible {
   opacity: 1;
   transform: translate(-50%, 0);
 }
 
-.buffering-toast {
-  top: 72px;
+/* Waiting for video: a spinner in the middle of the picture, so a stall
+   never looks like a pause. Clicks pass through to the player. */
+.buffering-indicator {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 200ms ease;
+  pointer-events: none;
+}
+
+.buffering-indicator.visible {
+  opacity: 1;
+}
+
+.buffering-spinner {
+  width: 56px;
+  height: 56px;
+  border: 4px solid rgba(255, 255, 255, .22);
+  border-top-color: #fff;
+  border-radius: 50%;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .6));
+  animation: buffering-spin 900ms linear infinite;
+}
+
+.buffering-label {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, .55);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.buffering-label:empty {
+  display: none;
+}
+
+@keyframes buffering-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buffering-spinner { animation-duration: 2.4s; }
 }
 
 .segment-skip {
