@@ -40,11 +40,17 @@ func (r CatalogResolver) Resolve(ctx context.Context, canonicalID string) (Metad
 		return Metadata{}, fmt.Errorf("%w: catalog providers degraded for %s", ErrUnavailable, canonicalID)
 	}
 	title := result.Title
+	kind := string(title.Type)
+	if title.Type == catalog.TypeSeries && r.Catalog.IsAnimeShow(canonicalID) {
+		// TMDb calls anime shows "series"; the Library files them as anime,
+		// as search and Home do.
+		kind = KindAnime
+	}
 	return Metadata{
 		Title:   title.Title,
 		Year:    title.Year,
 		Poster:  title.Artwork["poster"],
-		Kind:    string(title.Type),
+		Kind:    kind,
 		SortKey: catalog.NormalizeTitle(title.Title),
 	}, nil
 }

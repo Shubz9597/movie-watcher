@@ -117,6 +117,8 @@ body :focus-visible { outline-color: var(--cinema-accent); }
 @media (min-width: 1024px) {
   /* Library posters match the home shelves' size instead of stretching. */
   .library-page .grid:has(> .library-card) { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 20px; }
+  /* Search results and trending: the same poster size as Library and Home. */
+  .search-page .search-result-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); column-gap: 20px; }
 }
 .library-card-placeholder { background: radial-gradient(120% 80% at 30% 20%, #2c2a26 0%, #1a1b1d 60%, #151618 100%); }
 .library-card-initials { font-size: 38px; font-weight: 700; letter-spacing: -.04em; color: #e7bd82c0; }
@@ -945,6 +947,8 @@ body :focus-visible { --tw-ring-color: var(--cinema-accent); }
 .poster-card:focus-visible .poster-art { outline: 2px solid var(--cinema-accent); outline-offset: 4px; }
 .library-card:focus-visible { outline: 2px solid var(--cinema-accent); outline-offset: 5px; }
 .shelf-see-all { min-height: 44px; }
+/* Same height with or without "See all", so posters start level. */
+.library-collections .shelf-heading { min-height: 44px; }
 .library-collections > section { min-width: 0; }
 .library-collections .shelf-heading h2 > svg { color: #b3b4b2; }
 .source-panel, aside.episode-panel { box-shadow: none; }
@@ -958,10 +962,9 @@ body :focus-visible { --tw-ring-color: var(--cinema-accent); }
   .continue-card { width: 310px; }
   .home-shelves > .continue-section { padding-top: 0; padding-bottom: 20px; }
   .home-shelves > .continue-section > div:first-child { margin-bottom: 20px; }
-  /* Library: Movies, Series and Anime side by side. */
-  .library-collections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; padding-top: 22px; }
-  .library-collections > section { margin-top: 0 !important; }
-  .library-collections > p { grid-column: 1 / -1; }
+  /* Library: Movies, Series and Anime stacked as full-width shelves, as on
+     the phone. Side by side, shelves of different lengths never lined up. */
+  .library-collections { padding-top: 22px; }
   /* Title page: details on the left, Sources / Episodes beside them (sticky). */
   .title-page .title-layout { grid-template-columns: minmax(0, 1fr) 440px; gap: 64px; padding-top: 18px; align-items: start; }
   .title-page .title-layout > :last-child { position: sticky; top: 100px; }
@@ -1016,14 +1019,19 @@ body :focus-visible { --tw-ring-color: var(--cinema-accent); }
   /* Episodes: "More" keeps its 44px touch area but not a 44px row. */
   .episode-overview .episode-more { min-height: 26px !important; margin-top: -2px; }
   .episode-overview .episode-more::after { inset: -9px -4px; }
-  /* Source rows: "Details" shares the seeders line instead of taking its
-     own (the date is in Details), so more sources fit on a screen. */
-  .source-panel .source-date { display: none; }
-  .source-panel ul > li > div { padding-block: 16px 10px; }
-  /* Details sits above Download, so it can rise onto the seeders line; the
-     line leaves it room so a long site name wraps instead of running under it. */
-  .source-panel .source-meta { padding-right: 72px; }
-  .source-panel .source-details:not([data-open]) { margin-top: -26px; text-align: right; pointer-events: none; }
-  .source-panel .source-details:not([data-open]) .source-details-toggle { pointer-events: auto; position: relative; min-height: 32px; margin: 0; }
-  .source-panel .source-details:not([data-open]) .source-details-toggle::before { content: ''; position: absolute; inset: -6px -10px; } /* 44px touch area */
+}
+/* Source rows, phone and desktop alike: the round play button leads,
+   "Details" shares the seeders line instead of taking its own (the date is in
+   Details), so more sources fit on a screen. */
+.source-panel .source-date { display: none; }
+.source-panel ul > li > div { padding-block: 16px 10px; }
+/* The seeders line leaves Details room so a long site name wraps instead of
+   running under it. */
+.source-panel .source-meta { padding-right: 72px; }
+.source-panel .source-details:not([data-open]) { margin-top: -26px; text-align: right; pointer-events: none; }
+.source-panel .source-details:not([data-open]) .source-details-toggle { pointer-events: auto; position: relative; min-height: 32px; margin: 0; }
+.source-panel .source-details:not([data-open]) .source-details-toggle::before { content: ''; position: absolute; inset: -6px -10px; } /* 44px touch area */
+@media (min-width: 640px) {
+  /* Wider rows keep the release text clear of the external-player button. */
+  .source-panel ul > li > div > div:first-child { align-items: center; }
 }

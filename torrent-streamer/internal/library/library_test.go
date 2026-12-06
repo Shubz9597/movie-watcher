@@ -768,3 +768,35 @@ func TestUnqualifiedAliasAndMalformedIDsRejected(t *testing.T) {
 		t.Fatalf("jikan id rejected: %v", err)
 	}
 }
+
+// 2026-12-07: TMDb calls anime shows "series", so JoJo, Dan Da Dan and
+// Dragon Ball sat on the Series shelf. Saved ones move once; devices see a
+// new revision.
+func TestReclassifyAnimeMovesSavedSeries(t *testing.T) {
+	_, store, resolver := testDB(t)
+	ctx := context.Background()
+	resolver.titles["tmdb:tv:240411"] = Metadata{Title: "Dan Da Dan", Year: 2024, Kind: KindSeries, SortKey: "dan da dan"}
+	write(t, store, "tmdb:tv:240411", CollectionWatchLater, true)
+	before := write(t, store, "tmdb:tv:1396", CollectionFavourites, true).Revision
+	isAnime := func(id string) bool { return id == "tmdb:tv:240411" }
+
+	moved, err := store.ReclassifyAnime(ctx, isAnime)
+	if err != nil || moved != 1 {
+		t.Fatalf("reclassify = %d, %v; want 1 moved", moved, err)
+	}
+	overview, err := store.Overview(ctx, CollectionWatchLater, SortRecent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, shelf := range overview.Shelves {
+		if want := map[string]int{KindAnime: 1, KindSeries: 0, KindMovie: 0}[shelf.Kind]; shelf.Count != want {
+			t.Fatalf("%s shelf = %d, want %d", shelf.Kind, shelf.Count, want)
+		}
+	}
+	if overview.Revision <= before {
+		t.Fatalf("revision %d after moving, want past %d so devices reload", overview.Revision, before)
+	}
+	if again, err := store.ReclassifyAnime(ctx, isAnime); err != nil || again != 0 {
+		t.Fatalf("second run = %d, %v; want nothing left to move", again, err)
+	}
+}

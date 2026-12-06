@@ -286,6 +286,24 @@ func main() {
 	if libraryErr != nil {
 		log.Printf("[boot] library capability unavailable: %v", libraryErr)
 	}
+	if libraryStore != nil {
+		// Anime saved as "series" before the Library checked moves to the
+		// Anime shelf once the anime list is loaded.
+		go func() {
+			for animeList.Current() == nil {
+				select {
+				case <-rootCtx.Done():
+					return
+				case <-time.After(10 * time.Second):
+				}
+			}
+			if moved, err := libraryStore.ReclassifyAnime(rootCtx, catalogService.IsAnimeShow); err != nil {
+				log.Printf("[library] filing saved anime under Anime: %v", err)
+			} else if moved > 0 {
+				log.Printf("[library] filed %d saved shows under Anime", moved)
+			}
+		}()
+	}
 	capabilities := []string{"catalog.bff.v2", "leases.shared", "progress.serverOrdered"}
 	if profileStore.Enabled(context.Background()) {
 		capabilities = append(capabilities, "profiles.v1")
