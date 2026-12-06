@@ -492,6 +492,15 @@ body,
   background-clip: content-box;
 }
 
+/* Desktop: the page scrollbar is the one you grab with a mouse, so it is
+   full width and plainly visible against the dark page. */
+@media (any-pointer: fine) {
+  html {
+    scrollbar-color: rgba(255, 255, 255, 0.38) rgba(255, 255, 255, 0.04);
+    scrollbar-width: auto;
+  }
+}
+
 .hide-scrollbar {
   scrollbar-width: none;
 }
@@ -507,8 +516,6 @@ body,
      per-card library toggles (44px targets) never feel cramped. */
   --carousel-columns: 2.3;
   --carousel-gap: 0.875rem;
-  --carousel-control-width: 1rem;
-  --carousel-control-offset: 1.25rem;
   --carousel-card-width: calc(
     (100% - (var(--carousel-columns) - 1) * var(--carousel-gap)) / var(--carousel-columns)
   );
@@ -536,56 +543,48 @@ body,
   scroll-snap-stop: normal;
 }
 
-.carousel-control {
-  position: absolute;
-  top: 0;
-  bottom: 4rem;
-  z-index: 10;
-  display: flex;
-  width: var(--carousel-control-width);
-  height: auto;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.82);
-  background: rgba(255, 255, 255, 0.025);
-  box-shadow: none;
-  backdrop-filter: blur(12px);
-  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+/* Previous / Next on a row of cards (RailArrows). Only when a mouse or
+   trackpad is attached: phones swipe, and a wheel only scrolls the page down, so on
+   desktop these are how the rest of a row is reached. Round, solid and
+   centred on the artwork (--rail-caption is the text under the cards). */
+.rail-arrow {
+  display: none;
 }
 
-.carousel-control--previous {
-  left: calc(0rem - var(--carousel-control-offset));
-  border-radius: 0.5rem;
-}
+@media (any-pointer: fine) {
+  .rail-arrow {
+    position: absolute;
+    top: calc((100% - var(--rail-caption, 4rem)) / 2);
+    z-index: 20;
+    display: flex;
+    width: 3rem;
+    height: 3rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 9999px;
+    color: #fff;
+    background: rgba(12, 12, 12, 0.88);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+    transform: translateY(-50%);
+    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+  }
 
-.carousel-control--next {
-  right: calc(0rem - var(--carousel-control-offset));
-  border-radius: 0.5rem;
-}
+  /* Inside the row's edge: rows are paint-contained (.tw-cull), so anything
+     drawn outside their box is cut off. */
+  .rail-arrow--previous { left: 0.75rem; }
+  .rail-arrow--next { right: 0.75rem; }
 
-.carousel-control:hover {
-  border-color: rgba(255, 255, 255, 0.24);
-  background: rgba(20, 20, 20, 0.94);
-  color: #fff;
-}
+  .rail-arrow:hover {
+    border-color: rgba(255, 255, 255, 0.6);
+    background: rgba(32, 32, 32, 0.96);
+    transform: translateY(-50%) scale(1.06);
+  }
 
-.carousel-control svg {
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.9));
-  transition: transform 160ms ease;
-}
-
-.carousel-control--previous:hover svg {
-  transform: translateX(-0.2rem);
-}
-
-.carousel-control--next:hover svg {
-  transform: translateX(0.2rem);
-}
-
-.carousel-control:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.75);
-  outline-offset: 2px;
+  .rail-arrow:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.85);
+    outline-offset: 2px;
+  }
 }
 
 @media (min-width: 640px) {
@@ -598,8 +597,6 @@ body,
 @media (min-width: 768px) {
   .carousel-shell {
     --carousel-columns: 4;
-    --carousel-control-width: 1.5rem;
-    --carousel-control-offset: 2rem;
   }
 }
 
@@ -612,8 +609,6 @@ body,
 @media (min-width: 1280px) {
   .carousel-shell {
     --carousel-columns: 7;
-    --carousel-control-width: 2.5rem;
-    --carousel-control-offset: 3rem;
   }
 }
 

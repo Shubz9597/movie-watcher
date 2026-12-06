@@ -42,6 +42,7 @@
     "smoke:torrent-search": "node scripts/torrent-search-smoke.mjs",
     "smoke:launch": "node scripts/launch-screen-smoke.mjs",
     "smoke:search-memory": "node scripts/search-memory-smoke.mjs",
+    "smoke:desktop-rails": "node scripts/desktop-rails-smoke.mjs",
     "test": "npm run test:skip-segments && npm run test:diagnostics && npm run test:player-contracts && npm run test:video-preferences && npm run test:network-routing && npm run test:characterization && npm run test:mobile-navigation && npm run test:search",
     "smoke:ui": "electron scripts/titlebar-smoke.cjs",
     "smoke:native-reveal": "node scripts/native-reveal-smoke.mjs",

@@ -5,6 +5,7 @@
 // The Electron desktop Home keeps its existing rail by default; this
 // component is the compact/alpha presentation selected explicitly.
 import { memo, useRef } from 'react';
+import { RailArrows } from './RailArrows';
 import { Film, Play, X } from 'lucide-react';
 import { FOCUS_RING_CLASS } from '../../lib/design-tokens';
 import type { EnrichedContinueItem } from '../../lib/services/continue-service';
@@ -42,9 +43,12 @@ export const ContinueCarousel = memo(function ContinueCarousel({ items, onResume
     }
   };
   const wasDragged = () => pointerStart.current?.dragged === true;
+  const railRef = useRef<HTMLDivElement>(null);
 
   return (
+    <div className="relative">
     <div
+      ref={railRef}
       className="continue-carousel hide-scrollbar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:mx-0"
       onPointerDown={beginPointer}
       onPointerMove={movePointer}
@@ -128,6 +132,8 @@ export const ContinueCarousel = memo(function ContinueCarousel({ items, onResume
         );
       })}
       <div aria-hidden="true" className="w-1 shrink-0 md:hidden" />
+    </div>
+    <RailArrows railRef={railRef} label="Continue watching" contentKey={items.length} />
     </div>
   );
 }

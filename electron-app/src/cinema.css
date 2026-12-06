@@ -100,7 +100,7 @@ body :focus-visible { outline-color: var(--cinema-accent); }
   .carousel-slide:not(:hover):not(:focus-within) .poster-actions button[aria-pressed='false'] { visibility: hidden; }
 }
 .carousel-shell { --carousel-columns: 6.5; --carousel-gap: 20px; }
-.carousel-control { color: var(--cinema-accent); }
+.rail-arrow:hover { color: var(--cinema-accent); }
 .continue-card > div:first-child { border: 0; border-radius: 12px; }
 .continue-card > div:first-child > div:last-child { height: 3px; background: #ffffff30; }
 .continue-card > div:first-child > div:last-child > div { background: var(--cinema-accent); }

@@ -14,6 +14,7 @@ import { PageBackButton } from './PageBackButton';
 import { ACTION_SECONDARY_CLASS, FOCUS_RING_CLASS } from '../../lib/design-tokens';
 import { titleRouteParams } from '../../lib/canonical-route';
 import { LibraryToggle } from './LibraryToggle';
+import { RailArrows } from './RailArrows';
 import { SelectionSurface } from '../primitives';
 import {
   fetchRecommendations,
@@ -337,6 +338,7 @@ export function RecommendationRowView({ state, retry, navigate, loadingPlacehold
 function ReadyRow({ state, navigate }: { state: RowState; navigate: Navigate }) {
   const learning = Boolean(state.learning);
   const { hidden, last, failed, dismiss, undo } = useNotInterested(learning);
+  const railRef = useRef<HTMLDivElement>(null);
   const data = state.data;
   if (!data || data.items.length === 0) return null; // truthful empty: no fabricated row
   const items = data.items.filter((item) => !hidden.has(item.canonicalId));
@@ -345,12 +347,15 @@ function ReadyRow({ state, navigate }: { state: RowState; navigate: Navigate }) 
     <section aria-label={data.fallback ? 'Popular picks' : 'Recommendations for you'} className="tw-cull border-t border-white/[0.08] py-8 md:py-10">
       <SectionHeader fallback={data.fallback} degraded={data.degraded} navigate={navigate} />
       <NotInterestedNote last={last} failed={failed} undo={undo} />
-      <div className="hide-scrollbar flex gap-4 overflow-x-auto pb-2">
+      <div className="relative">
+      <div ref={railRef} className="hide-scrollbar flex gap-4 overflow-x-auto pb-2">
         {items.map((item, index) => (
           <div key={item.canonicalId} className="w-[148px] shrink-0 sm:w-[164px] md:w-[178px] xl:w-[190px]">
             <RecommendationCard item={item} navigate={navigate} index={index} learning={learning} onNotInterested={data.fallback ? undefined : dismiss} />
           </div>
         ))}
+      </div>
+      <RailArrows railRef={railRef} label={data.fallback ? 'Popular picks' : 'Recommended for you'} contentKey={items.length} />
       </div>
     </section>
   );

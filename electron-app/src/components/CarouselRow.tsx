@@ -1,8 +1,9 @@
 import * as React from 'react';
 import { userMessage } from '../lib/user-error';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import PosterCard from './PosterCard';
 import { LibraryToggle } from './shared/LibraryToggle';
+import { RailArrows } from './shared/RailArrows';
 import type { MovieCard } from '../lib/types';
 import { ACTION_PRIMARY_CLASS, ACTION_SECONDARY_CLASS } from '../lib/design-tokens';
 
@@ -52,39 +53,6 @@ function CarouselRow({
   }, [libraryKind]);
   const visible = React.useMemo(() => items.slice(0, maxItems), [items, maxItems]);
   const railRef = React.useRef<HTMLUListElement>(null);
-  const [scrollState, setScrollState] = React.useState({ previous: false, next: false });
-
-  const updateScrollState = React.useCallback(() => {
-    const rail = railRef.current;
-    if (!rail) return;
-    const remaining = rail.scrollWidth - rail.clientWidth - rail.scrollLeft;
-    setScrollState({
-      previous: rail.scrollLeft > 2,
-      next: remaining > 2,
-    });
-  }, []);
-
-  React.useEffect(() => {
-    const rail = railRef.current;
-    if (!rail) return;
-
-    const frame = window.requestAnimationFrame(updateScrollState);
-    rail.addEventListener('scroll', updateScrollState, { passive: true });
-    const observer = new ResizeObserver(updateScrollState);
-    observer.observe(rail);
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-      rail.removeEventListener('scroll', updateScrollState);
-      observer.disconnect();
-    };
-  }, [updateScrollState, visible.length, seeAllHref]);
-
-  const moveRail = (direction: -1 | 1) => {
-    const rail = railRef.current;
-    if (!rail) return;
-    rail.scrollBy({ left: direction * rail.clientWidth, behavior: 'smooth' });
-  };
 
   const handleSeeAll = () => {
     if (!seeAllHref || !navigate) return;
@@ -173,26 +141,7 @@ function CarouselRow({
             ) : null}
           </ul>
 
-          {scrollState.previous ? (
-            <button
-              type="button"
-              onClick={() => moveRail(-1)}
-              className="carousel-control carousel-control--previous"
-              aria-label={`Previous ${title}`}
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-          ) : null}
-          {scrollState.next ? (
-            <button
-              type="button"
-              onClick={() => moveRail(1)}
-              className="carousel-control carousel-control--next"
-              aria-label={`Next ${title}`}
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          ) : null}
+          <RailArrows railRef={railRef} label={title} contentKey={`${visible.length}:${Boolean(seeAllHref && navigate)}`} />
         </div>
       ) : error ? (
         <div className="flex min-h-56 flex-col items-start justify-center" role="alert">

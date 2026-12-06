@@ -11,6 +11,7 @@ import { isTmdbAnime, selectAniListCatalog } from '../lib/anime-catalog';
 import { loadTitlePage } from '../lib/route-loaders';
 import { usePullToRefresh } from '../lib/pull-to-refresh';
 import { ContinueCarousel } from '../components/shared/ContinueCarousel';
+import { RailArrows } from '../components/shared/RailArrows';
 import { RecommendationRow } from '../components/shared/RecommendationRow';
 import { ACTION_PRIMARY_CLASS, ACTION_SECONDARY_CLASS } from '../lib/design-tokens';
 import { isUnreachable, OFFLINE_MESSAGE } from '../lib/user-error';
@@ -176,6 +177,7 @@ const ContinueRail = memo(function ContinueRail({ navigate, variant = 'rail', on
   // In-flight guard lives in a ref: the useCallback closure would otherwise
   // read a stale `dismissingKey` (always null) and allow a double POST.
   const dismissingRef = useRef(false);
+  const legacyRailRef = useRef<HTMLDivElement>(null);
   const dismiss = useCallback(async (it: ContinueItem) => {
     const itemKey = `${it.seriesId}-${it.season}-${it.episode}`;
     if (dismissingRef.current) return;
@@ -280,7 +282,8 @@ const ContinueRail = memo(function ContinueRail({ navigate, variant = 'rail', on
           onDismiss={handleDismiss}
         />
       ) : (
-      <div className="hide-scrollbar flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 md:gap-4">
+      <div className="relative" style={{ '--rail-caption': '0.5rem' } as React.CSSProperties}>
+      <div ref={legacyRailRef} className="hide-scrollbar flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 md:gap-4">
         {rows.map((it) => {
           const isAnimeSeries = it.seriesId?.startsWith('mal:') || it.seriesId?.startsWith('anilist:');
           const kind = it.kind || (it.seriesId?.startsWith('tmdb:movie:') ? 'movie' : isAnimeSeries ? 'anime' : 'tv');
@@ -356,6 +359,8 @@ const ContinueRail = memo(function ContinueRail({ navigate, variant = 'rail', on
             </div>
           );
         })}
+      </div>
+      <RailArrows railRef={legacyRailRef} label="Continue watching" contentKey={rows.length} />
       </div>
       )}
     </section>
