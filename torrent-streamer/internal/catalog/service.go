@@ -292,15 +292,6 @@ type TMDbSearchFallback interface {
 	SearchAsTMDb(ctx context.Context, query SearchQuery) ([]Title, error)
 }
 
-// tmdbSearchFailed reports a TMDb search reply that carries no answer. A
-// stale cached answer still counts as one; a failure may carry an empty
-// typed result, which does not.
-func tmdbSearchFailed(reply providerReply) bool {
-	titles, _ := reply.value.([]Title)
-	answered := reply.err == nil || (reply.stale && len(titles) > 0)
-	return !answered && !errors.Is(reply.err, ErrNotFound)
-}
-
 // searchFallbackSource is the provider that stands in for TMDb search.
 func (s *Service) searchFallbackSource() TMDbSearchFallback {
 	for _, provider := range s.providers {

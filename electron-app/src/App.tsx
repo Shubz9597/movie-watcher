@@ -21,6 +21,7 @@ import {
   loadWatchPage,
   loadRecommendationsPage,
   loadSearchPage,
+  loadPersonPage,
 } from './lib/route-loaders';
 import type { CatalogState } from './types/electron';
 
@@ -44,6 +45,7 @@ const WatchPage = lazy(loadWatchPage);
 const PlayerPage = lazy(loadPlayerPage);
 const RecommendationsAllPage = lazy(loadRecommendationsPage);
 const SearchPage = lazy(loadSearchPage);
+const PersonPage = lazy(loadPersonPage);
 
 // Simple hash-based router
 function useHashRouter() {
@@ -155,7 +157,7 @@ export default function App() {
   }
 
   const isPlayerPage = route.path === 'player';
-  const isKnownRoute = ['home', 'title', 'see-all', 'watch', 'player', 'library', 'library-category', 'recommendations', 'search'].includes(route.path);
+  const isKnownRoute = ['home', 'title', 'see-all', 'watch', 'player', 'library', 'library-category', 'recommendations', 'search', 'person'].includes(route.path);
 
   return (
     <PlatformProvider platform={electronPlatform}>
@@ -204,6 +206,9 @@ export default function App() {
                 id={route.params.get('id') || ''}
                 params={Object.fromEntries(route.params)}
               />
+            )}
+            {route.path === 'person' && (
+              <PersonPage navigate={navigate} id={route.params.get('id') || ''} name={route.params.get('name') || ''} />
             )}
             {route.path === 'see-all' && (
               <SeeAllPage

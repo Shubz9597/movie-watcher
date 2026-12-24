@@ -66,6 +66,26 @@ contributing provider supplies them — TMDb tv season lists, or a single
 anime season with the known episode count; movie-format anime keep no
 seasons). Unknown `id` ⇒ `404 {error:{code:"title_not_found"}}`.
 
+When TMDb supplies them, the detail also carries `tagline`, `cast` (billing
+order, at most 20), `directors`, `writers`, `creators` (series), `networks`
+(`string[]`) and `trailer` (a YouTube video id). A credit is
+`{id, name, character?, photo?}`; `id` is the person id used below.
+
+### `GET /v2/catalog/people?q={name}&clientId={uuid}`
+
+Actors and film-makers whose name matches every word of `q`, best known first
+(at most 6; a single word finds only popular people): `{query, results: [{id, name, photo?, knownFor?}]}`. No match ⇒
+empty `results`; missing `q` ⇒ `400`; TMDb unavailable ⇒
+`503 {error:{code:"providers_unavailable"}}`. Failures here never pause title
+lookups.
+
+### `GET /v2/catalog/people/{id}?clientId={uuid}`
+
+One person: `{id, name, photo?, knownFor?, biography?, titles: Title[]}`.
+`titles` holds what they acted in, directed or created, best known first (at
+most 80, without talk shows, news and appearances as themselves). Unknown id ⇒
+`404 {error:{code:"person_not_found"}}`.
+
 ### `GET /v2/catalog/titles/{id}/episodes?season={n}&clientId={uuid}`
 
 Episode list for a series/anime title. Merges TMDb/AniZip/Jikan/Kitsu/Cinemeta episode

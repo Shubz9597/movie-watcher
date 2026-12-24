@@ -150,6 +150,9 @@
 .search-keyboard-open .search-page { padding-top: calc(var(--app-safe-top) + 0.5rem); }
 .search-keyboard-open .search-page > div:first-child { margin-top: 0; }
 .search-keyboard-open [aria-label='Search results'] > div { margin-top: 1rem; }
+.search-keyboard-open .search-people { margin-block: 0.5rem 1rem; }
+.search-keyboard-open .search-people h2 { display: none; }
+.search-keyboard-open .search-people button > span:first-child { width: 48px; height: 48px; }
 .search-keyboard-open .search-result-grid { grid-template-columns: minmax(0, 1fr); margin-top: 0.5rem; row-gap: 0.5rem; }
 .search-keyboard-open .search-result-grid > li:not(.search-more) > button {
   display: grid;
@@ -332,21 +335,6 @@ html.native-playback .app-surface {
     -webkit-app-region: no-drag;
   }
 
-  .font-editorial {
-    font-family: var(--font-ui);
-    font-weight: var(--weight-regular);
-    letter-spacing: var(--tracking-display);
-  }
-
-  .font-label {
-    font-family: var(--font-technical);
-    font-size: var(--text-caption);
-    font-weight: var(--weight-medium);
-    line-height: var(--leading-caption);
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
-  }
-
   .type-caption {
     font-size: var(--text-caption);
     font-weight: var(--weight-medium);
@@ -365,7 +353,6 @@ html.native-playback .app-surface {
 
   .type-panel-title,
   .type-section-title,
-  .type-page-title,
   .type-feature-title {
     font-family: var(--font-ui);
     font-weight: var(--weight-regular);
@@ -395,12 +382,6 @@ html.native-playback .app-surface {
       font-size: 1.75rem;
       line-height: 2.25rem;
     }
-  }
-
-  .type-page-title {
-    max-width: var(--measure-title);
-    font-size: var(--text-page-title);
-    line-height: 1.05;
   }
 
   .type-feature-title {
@@ -660,7 +641,6 @@ body,
   animation: tw-launch-reveal 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .tw-launch-delay-1 { animation-delay: 260ms; }
-.tw-launch-delay-2 { animation-delay: 340ms; }
 .tw-launch-delay-3 { animation-delay: 430ms; }
 
 @keyframes tw-launch-reveal {

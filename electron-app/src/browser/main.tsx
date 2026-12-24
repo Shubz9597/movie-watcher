@@ -21,7 +21,7 @@ import { LibraryContextProvider } from '../lib/library-react';
 import { LibraryStore } from '../lib/library-store';
 import { attachLibrarySync, type LibrarySync } from '../lib/library-sync';
 import { getDeviceId } from '../lib/device-id';
-import { loadPlayerPage, loadRecommendationsPage, loadSearchPage, loadSeeAllPage, loadTitlePage } from '../lib/route-loaders';
+import { loadPersonPage, loadPlayerPage, loadRecommendationsPage, loadSearchPage, loadSeeAllPage, loadTitlePage } from '../lib/route-loaders';
 import { RouterProvider } from '../lib/router-adapter';
 import { AppShell } from '../components/shared/AppShell';
 import { goBackHash, initializeHashNavigation, navigateHash } from '../lib/hash-navigation';
@@ -35,6 +35,7 @@ const TitlePage = lazy(loadTitlePage);
 const SeeAllPage = lazy(loadSeeAllPage);
 const PlayerPage = lazy(loadPlayerPage);
 const SearchPage = lazy(loadSearchPage);
+const PersonPage = lazy(loadPersonPage);
 const DownloadsPage = lazy(() => import('../pages/DownloadsPage'));
 const RecommendationsAllPage = lazy(loadRecommendationsPage);
 
@@ -432,7 +433,6 @@ function BrowserApp({
           <>
             <HomePage
               navigate={navigate}
-              continueVariant="carousel"
               onResumeRequest={requestResume}
               recommendationDeps={recommendationDeps}
             />
@@ -471,6 +471,9 @@ function BrowserApp({
             params={Object.fromEntries(route.params)}
           />
         )}
+        {route.path === 'person' && (
+          <PersonPage navigate={navigate} id={route.params.get('id') || ''} name={route.params.get('name') || ''} />
+        )}
         {route.path === 'see-all' && (
           <SeeAllPage
             navigate={navigate}
@@ -497,7 +500,7 @@ function BrowserApp({
             <SharedRecommendationsAllPage navigate={navigate} deps={recommendationDeps} />
           </div>
         ) : null}
-        {!['home', 'library', 'library-category', 'library-states', 'recommendations-states', 'title', 'see-all', 'player', 'recommendations', 'search', 'downloads', 'downloads-series'].includes(route.path) && (
+        {!['home', 'library', 'library-category', 'library-states', 'recommendations-states', 'title', 'person', 'see-all', 'player', 'recommendations', 'search', 'downloads', 'downloads-series'].includes(route.path) && (
           <section className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-6 text-center">
             <p className="text-sm text-white/60">This page is not available.</p>
             <h1 className="type-section-title mt-3 text-white">Return to your library</h1>

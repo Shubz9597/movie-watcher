@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import CarouselRow from '../components/CarouselRow';
-import { ChevronLeft, ChevronRight, Film, Pause, Play, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { LibraryToggle } from '../components/shared/LibraryToggle';
 import type { MovieCard } from '../lib/types';
 import { getMovies, getTvShows, getTrendingAnime } from '../lib/services/catalog-gateway';
@@ -11,7 +11,6 @@ import { isTmdbAnime, selectAniListCatalog } from '../lib/anime-catalog';
 import { loadTitlePage } from '../lib/route-loaders';
 import { usePullToRefresh } from '../lib/pull-to-refresh';
 import { ContinueCarousel } from '../components/shared/ContinueCarousel';
-import { RailArrows } from '../components/shared/RailArrows';
 import { RecommendationRow } from '../components/shared/RecommendationRow';
 import { ACTION_PRIMARY_CLASS, ACTION_SECONDARY_CLASS } from '../lib/design-tokens';
 import { isUnreachable, OFFLINE_MESSAGE } from '../lib/user-error';
@@ -118,11 +117,8 @@ function preloadBackdrop(url?: string | null): Promise<void> {
 // Memoized: the hero carousel re-renders HomePage every 8 s (featuredIndex
 // rotation); the rail's props are stable, so memo keeps the 12 continue
 // cards from reconciling on every tick.
-const ContinueRail = memo(function ContinueRail({ navigate, variant = 'rail', onResumeRequest, reloadKey = 0 }: {
+const ContinueRail = memo(function ContinueRail({ navigate, onResumeRequest, reloadKey = 0 }: {
   navigate: (path: string, params?: Record<string, string>) => void;
-  // 'rail' is the characterized desktop presentation (default); 'carousel'
-  // is the accepted compact alpha presentation (ContinueCarousel).
-  variant?: 'rail' | 'carousel';
   onResumeRequest?: (item: ContinueItem) => void;
   reloadKey?: number;
 }) {
@@ -130,7 +126,6 @@ const ContinueRail = memo(function ContinueRail({ navigate, variant = 'rail', on
   const [rows, setRows] = useState<ContinueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [dismissError, setDismissError] = useState<string | null>(null);
-  const [dismissingKey, setDismissingKey] = useState<string | null>(null);
   const fetchingRef = React.useRef(false);
 
   useEffect(() => {
@@ -174,15 +169,11 @@ const ContinueRail = memo(function ContinueRail({ navigate, variant = 'rail', on
     };
   }, [subjectId, reloadKey]);
 
-  // In-flight guard lives in a ref: the useCallback closure would otherwise
-  // read a stale `dismissingKey` (always null) and allow a double POST.
+  // One removal at a time; a ref, so the stable callback reads it live.
   const dismissingRef = useRef(false);
-  const legacyRailRef = useRef<HTMLDivElement>(null);
   const dismiss = useCallback(async (it: ContinueItem) => {
-    const itemKey = `${it.seriesId}-${it.season}-${it.episode}`;
     if (dismissingRef.current) return;
     dismissingRef.current = true;
-    setDismissingKey(itemKey);
     setDismissError(null);
     try {
       const response = await fetch(`${getVodBase()}/v1/continue/dismiss`, {
@@ -208,13 +199,12 @@ const ContinueRail = memo(function ContinueRail({ navigate, variant = 'rail', on
       setDismissError('Couldn’t remove that title. Try again.');
     } finally {
       dismissingRef.current = false;
-      setDismissingKey(null);
     }
   }, []);
 
-    const handleDismiss = useCallback((item: ContinueItem) => void dismiss(item), [dismiss]);
+  const handleDismiss = useCallback((item: ContinueItem) => void dismiss(item), [dismiss]);
 
-// Stabilized for the memoized ContinueCarousel (see openItem note above).
+  // Stabilized for the memoized ContinueCarousel (see openItem note above).
   const openResumeSources = useCallback((it: ContinueItem) => {
     const isAnimeSeries = it.seriesId?.startsWith('mal:') || it.seriesId?.startsWith('anilist:');
     const kind = it.kind || (it.seriesId?.startsWith('tmdb:movie:') ? 'movie' : isAnimeSeries ? 'anime' : 'tv');
@@ -274,102 +264,18 @@ const ContinueRail = memo(function ContinueRail({ navigate, variant = 'rail', on
           {dismissError}
         </p>
       ) : null}
-      {variant === 'carousel' ? (
-        <ContinueCarousel
-          items={rows}
-          onResumeRequest={handleResume}
-          onOpenTitle={openResumeSources}
-          onDismiss={handleDismiss}
-        />
-      ) : (
-      <div className="relative" style={{ '--rail-caption': '0.5rem' } as React.CSSProperties}>
-      <div ref={legacyRailRef} className="hide-scrollbar flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 md:gap-4">
-        {rows.map((it) => {
-          const isAnimeSeries = it.seriesId?.startsWith('mal:') || it.seriesId?.startsWith('anilist:');
-          const kind = it.kind || (it.seriesId?.startsWith('tmdb:movie:') ? 'movie' : isAnimeSeries ? 'anime' : 'tv');
-          const pct = Math.max(0, Math.min(100, Math.round(Number(it.percent) || 0)));
-          const displayTitle = it.title || it.seriesId;
-          return (
-            <div
-              key={`${it.seriesId}-${it.season}-${it.episode}`}
-              className="group relative w-[148px] shrink-0 snap-start sm:w-[164px] md:w-[178px] xl:w-[190px]"
-            >
-              <button
-                type="button"
-                onClick={() => openResumeSources(it)}
-                onPointerEnter={() => void loadTitlePage()}
-                onFocus={() => void loadTitlePage()}
-                className="relative aspect-[2/3] w-full overflow-hidden rounded-lg border border-white/[0.08] bg-[#151515] transition duration-300 group-hover:-translate-y-1 group-hover:border-white/30"
-              >
-                {it.posterPath ? (
-                  <img
-                    src={it.posterPath}
-                    alt={displayTitle}
-                    width="342"
-                    height="513"
-                    loading="lazy"
-                    decoding="async"
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-white/[0.08] to-white/[0.025] text-white/30">
-                    <Film className="h-8 w-8" aria-hidden="true" />
-                  </div>
-                )}
-
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-90" />
-
-                <div className="absolute inset-x-0 bottom-0 h-1 bg-white/10">
-                  <div className="h-full bg-white transition-all" style={{ width: `${pct}%` }} />
-                </div>
-
-                <div className="absolute left-2 top-2">
-                  <span className="type-caption text-numeric rounded-md bg-black/70 px-2 py-1 text-white/90 backdrop-blur-sm">
-                    {kind !== 'movie'
-                      ? `S${String(it.season).padStart(2, '0')}E${String(it.episode).padStart(2, '0')}`
-                      : `${pct}%`}
-                  </span>
-                </div>
-
-                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-black">
-                    <Play className="h-4 w-4 ml-0.5 fill-current" />
-                  </div>
-                </div>
-
-                <div className="absolute inset-x-2 bottom-3 space-y-0.5">
-                  <div className="line-clamp-2 text-sm font-medium leading-5 text-white">{displayTitle}</div>
-                  {it.upNext ? (
-                    <div className="type-caption text-white/70">Up next{kind !== 'movie' ? ` · S${it.season} E${it.episode}` : ''}</div>
-                  ) : it.year ? (
-                    <div className="type-caption text-numeric text-white/70">{it.year}</div>
-                  ) : null}
-                </div>
-              </button>
-
-              <button
-                type="button"
-                className="absolute right-0 top-0 z-20 flex h-12 w-12 items-center justify-center text-white/80 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-wait disabled:opacity-50"
-                onClick={() => void dismiss(it)}
-                disabled={Boolean(dismissingKey)}
-                aria-label={`Remove ${displayTitle} from Continue watching`}
-              >
-                <X className="h-5 w-5 [filter:drop-shadow(0_1px_2px_rgb(0_0_0/90%))]" aria-hidden="true" />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      <RailArrows railRef={legacyRailRef} label="Continue watching" contentKey={rows.length} />
-      </div>
-      )}
+      <ContinueCarousel
+        items={rows}
+        onResumeRequest={handleResume}
+        onOpenTitle={openResumeSources}
+        onDismiss={handleDismiss}
+      />
     </section>
   );
 });
 
-export default function HomePage({ navigate, continueVariant = 'carousel', onResumeRequest, recommendationDeps }: {
+export default function HomePage({ navigate, onResumeRequest, recommendationDeps }: {
   navigate: (path: string, params?: Record<string, string>) => void;
-  continueVariant?: 'rail' | 'carousel';
   onResumeRequest?: (item: ContinueItem) => void;
   recommendationDeps?: { fetchImpl?: typeof fetch };
 }) {
@@ -808,7 +714,7 @@ export default function HomePage({ navigate, continueVariant = 'carousel', onRes
       ) : null}
 
       <div className="home-shelves mx-auto max-w-[1600px] px-5 md:px-8 xl:px-12">
-        <ContinueRail navigate={navigate} variant={continueVariant} onResumeRequest={onResumeRequest} reloadKey={continueReloadKey} />
+        <ContinueRail navigate={navigate} onResumeRequest={onResumeRequest} reloadKey={continueReloadKey} />
 
         {/* Recommendations follow personal progress, before the broader
             rotating catalog shelves. Items remain mixed across title types. */}

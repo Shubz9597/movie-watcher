@@ -708,3 +708,47 @@ func TestOriginNullIsHonoredOnlyWhenExplicitlyListed(t *testing.T) {
 		t.Fatalf("explicitly listed null origin must be echoed, got %q", recorder.Header().Get("Access-Control-Allow-Origin"))
 	}
 }
+
+type fakePeopleProvider struct {
+	fakeCatalogProvider
+	err error
+}
+
+func (p *fakePeopleProvider) SearchPeople(context.Context, string) ([]catalog.Person, error) {
+	return []catalog.Person{{ID: 7, Name: "Florence Pugh"}}, p.err
+}
+
+func (p *fakePeopleProvider) Person(_ context.Context, id string) (catalog.Person, error) {
+	if id == "404" {
+		return catalog.Person{}, catalog.ErrNotFound
+	}
+	return catalog.Person{ID: 7, Name: "Florence Pugh", Titles: []catalog.Title{{ID: "tmdb:movie:1", Title: "Midsommar"}}}, p.err
+}
+
+func TestCatalogPeopleContract(t *testing.T) {
+	for _, tc := range []struct {
+		name, path string
+		err        error
+		status     int
+		contains   string
+	}{
+		{"search", "/v2/catalog/people?q=florence", nil, 200, `"name":"Florence Pugh"`},
+		{"search needs q", "/v2/catalog/people", nil, 400, "invalid_request"},
+		{"search outage", "/v2/catalog/people?q=florence", errors.New("boom"), 503, "providers_unavailable"},
+		{"person", "/v2/catalog/people/7", nil, 200, `"tmdb:movie:1"`},
+		{"unknown person", "/v2/catalog/people/404", nil, 404, "person_not_found"},
+		{"bad id", "/v2/catalog/people/abc", nil, 404, "person_not_found"},
+		{"person outage", "/v2/catalog/people/7", errors.New("boom"), 503, "providers_unavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			provider := &fakePeopleProvider{fakeCatalogProvider: fakeCatalogProvider{name: "tmdb"}, err: tc.err}
+			mux := http.NewServeMux()
+			CatalogHandlers{Catalog: catalog.NewService([]catalog.Provider{provider}, catalog.Options{})}.Register(mux)
+			recorder := httptest.NewRecorder()
+			mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, tc.path, nil))
+			if recorder.Code != tc.status || !strings.Contains(recorder.Body.String(), tc.contains) {
+				t.Fatalf("%s = %d %s", tc.path, recorder.Code, recorder.Body.String())
+			}
+		})
+	}
+}

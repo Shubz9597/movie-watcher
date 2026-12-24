@@ -101,6 +101,27 @@ func mergeTitle(into *Title, from Title) {
 	if into.Series == nil {
 		into.Series = from.Series
 	}
+	if into.Tagline == "" {
+		into.Tagline = from.Tagline
+	}
+	if into.Trailer == "" {
+		into.Trailer = from.Trailer
+	}
+	if len(into.Cast) == 0 {
+		into.Cast = from.Cast
+	}
+	if len(into.Directors) == 0 {
+		into.Directors = from.Directors
+	}
+	if len(into.Writers) == 0 {
+		into.Writers = from.Writers
+	}
+	if len(into.Creators) == 0 {
+		into.Creators = from.Creators
+	}
+	if len(into.Networks) == 0 {
+		into.Networks = from.Networks
+	}
 	if into.Artwork == nil {
 		into.Artwork = map[string]string{}
 	}

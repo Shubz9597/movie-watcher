@@ -4,6 +4,8 @@ import test from "node:test";
 import {
   CatalogBffError,
   backendTitleToCard,
+  bffPeopleSearch,
+  bffPerson,
   bffSearch,
   bffSection,
   bffSectionPage,
@@ -361,4 +363,32 @@ test("M3.1.1 qualified identity trace: qualified ids survive the card, catalogId
   // (kind / mediaKind), and gateway.getTvSeason requests `tmdb:tv:<n>`
   // — verified by the detail-request tests above and the bffTitleDetail
   // URL assertion. The unqualified alias remains a read-only legacy form.
+});
+
+test("title detail carries cast, credits and the trailer; older servers leave them empty", () => {
+  const credit = { id: 1190668, name: "Timothée Chalamet", character: "Paul Atreides", photo: "https://photo.jpg" };
+  const detail = detailFromBackendTitle({
+    ...bffTitleRow, tagline: "T", cast: [credit], directors: [{ id: 2, name: "D" }], creators: [{ id: 3, name: "C" }], networks: ["AMC"], trailer: "yt",
+  });
+  assert.deepEqual(detail.cast, [credit]);
+  assert.equal(detail.directors[0].name, "D");
+  assert.equal(detail.creators[0].id, 3);
+  assert.deepEqual([detail.trailerKey, detail.tagline, detail.networks], ["yt", "T", ["AMC"]]);
+  const old = detailFromBackendTitle(bffTitleRow);
+  assert.deepEqual([old.cast, old.directors, old.writers, old.creators, old.networks, old.trailerKey], [[], [], [], [], [], null]);
+});
+
+test("people search and person pages use the contracted routes", async () => {
+  const requested = [];
+  const reply = (body) => async (url) => { requested.push(String(url)); return jsonResponse(200, body); };
+  const people = await bffPeopleSearch("florence pugh", { fetchImpl: reply({ results: [{ id: 7, name: "Florence Pugh" }] }) });
+  assert.equal(people[0].id, 7);
+  const person = await bffPerson("7", { fetchImpl: reply({ id: 7, name: "Florence Pugh", titles: [bffTitleRow] }) });
+  assert.equal(person.titles.length, 1);
+  assert.match(requested[0], /\/v2\/catalog\/people\?q=florence%20pugh/);
+  assert.match(requested[1], /\/v2\/catalog\/people\/7(\?|$)/);
+  await assert.rejects(
+    bffPerson("9", { fetchImpl: async () => jsonResponse(404, { error: { code: "person_not_found", message: "x" } }) }),
+    (error) => error.code === "person_not_found",
+  );
 });

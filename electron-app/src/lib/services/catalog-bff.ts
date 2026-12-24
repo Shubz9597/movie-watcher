@@ -7,7 +7,7 @@ import { buildBackendUrl } from '../api-client.ts';
 import { backendGeneration, trackAbort } from '../connection-service.ts';
 import { reportServerUnreachable } from '../connection-banner.ts';
 import { getDeviceId } from '../device-id.ts';
-import type { Card } from '../adapters/media';
+import type { Card, PersonCredit } from '../adapters/media';
 
 export type BffDeps = { fetchImpl?: typeof fetch };
 
@@ -83,6 +83,24 @@ type BffTitle = {
   series?: { id: string; season: number; episodeOffset?: number; absolute?: boolean };
   // A show or film the community anime list knows as anime.
   anime?: boolean;
+  tagline?: string;
+  cast?: PersonCredit[];
+  directors?: PersonCredit[];
+  writers?: PersonCredit[];
+  creators?: PersonCredit[];
+  networks?: string[];
+  trailer?: string;
+};
+
+export type Person = {
+  id: number;
+  name: string;
+  photo?: string;
+  /** Department, e.g. "Acting" or "Directing". */
+  knownFor?: string;
+  biography?: string;
+  /** Best known first. */
+  titles?: BffTitle[];
 };
 
 export type BffSeason = {
@@ -248,6 +266,19 @@ function catalogIdPathSegment(catalogId: string): string {
 
 export async function bffTitleDetail(catalogId: string, deps?: BffDeps): Promise<BffTitle> {
   return catalogFetch<BffTitle>(withClientId(`/v2/catalog/titles/${catalogIdPathSegment(catalogId)}`), deps);
+}
+
+// bffPeopleSearch finds actors and film-makers by name. Servers without the
+// route answer 404; callers treat any failure as "no people".
+export async function bffPeopleSearch(query: string, deps?: BffDeps): Promise<Person[]> {
+  const path = withClientId(`/v2/catalog/people?q=${encodeURIComponent(query)}`);
+  const payload = await cachedBffCall(path, deps, () => catalogFetch<{ results?: Person[] }>(path, deps));
+  return payload.results ?? [];
+}
+
+export async function bffPerson(id: string, deps?: BffDeps): Promise<Person> {
+  const path = withClientId(`/v2/catalog/people/${encodeURIComponent(id)}`);
+  return cachedBffCall(path, deps, () => catalogFetch<Person>(path, deps));
 }
 
 // catalogIdForSeriesId maps a progress seriesId ("tmdb:movie:123",

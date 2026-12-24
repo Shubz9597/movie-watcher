@@ -1,4 +1,4 @@
-import { BrowserWindow } from "electron";
+import { BrowserWindow, shell } from "electron";
 
 export function createMainBrowserWindow({ iconPath, preloadPath }) {
   const window = new BrowserWindow({
@@ -24,6 +24,13 @@ export function createMainBrowserWindow({ iconPath, preloadPath }) {
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+
+  // Trailers, IMDb and sign-in links open in the default browser, not in a
+  // bare second window.
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
+    return { action: "deny" };
   });
 
   // Keep the native MPV child and transparent HUD aligned to the same origin.

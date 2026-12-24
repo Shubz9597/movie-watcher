@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -45,6 +46,8 @@ func (h CatalogHandlers) Register(mux *http.ServeMux) {
 		{"GET /v2/catalog/titles/{id}", h.handleTitleDetail},
 		{"GET /v2/catalog/titles/{id}/episodes", h.handleEpisodes},
 		{"GET /v2/catalog/sections", h.handleSections},
+		{"GET /v2/catalog/people", h.handlePeopleSearch},
+		{"GET /v2/catalog/people/{id}", h.handlePerson},
 	}
 	for _, route := range routes {
 		mux.HandleFunc(route.pattern, allowlistCORS(allow, route.handler))
@@ -201,6 +204,41 @@ func (h CatalogHandlers) handleEpisodes(w http.ResponseWriter, r *http.Request) 
 		"degraded":          len(episodeResult.DegradedProviders) > 0,
 		"degradedProviders": orEmptySlice(episodeResult.DegradedProviders),
 	})
+}
+
+// handlePeopleSearch finds actors and film-makers by name. It is separate
+// from title search so a slow answer never holds the titles back.
+func (h CatalogHandlers) handlePeopleSearch(w http.ResponseWriter, r *http.Request) {
+	if !negotiationContext(w, r, h.Build) {
+		return
+	}
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	if query == "" {
+		writeCatalogError(w, http.StatusBadRequest, "invalid_request", "q parameter is required")
+		return
+	}
+	people, err := h.Catalog.SearchPeople(r.Context(), query)
+	if err != nil && !errors.Is(err, catalog.ErrNotFound) {
+		writeCatalogError(w, http.StatusServiceUnavailable, "providers_unavailable", "people search is unavailable")
+		return
+	}
+	writeCatalogJSON(w, http.StatusOK, map[string]any{"query": query, "results": orEmptySlice(people)})
+}
+
+func (h CatalogHandlers) handlePerson(w http.ResponseWriter, r *http.Request) {
+	if !negotiationContext(w, r, h.Build) {
+		return
+	}
+	person, err := h.Catalog.Person(r.Context(), r.PathValue("id"))
+	if errors.Is(err, catalog.ErrNotFound) {
+		writeCatalogError(w, http.StatusNotFound, "person_not_found", "no catalog provider knows this person")
+		return
+	}
+	if err != nil {
+		writeCatalogError(w, http.StatusServiceUnavailable, "providers_unavailable", "people lookup is unavailable")
+		return
+	}
+	writeCatalogJSON(w, http.StatusOK, person)
 }
 
 type sectionResponse struct {

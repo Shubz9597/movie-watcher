@@ -227,9 +227,6 @@ func (s *Source) Current() *Map {
 	return s.current.Load()
 }
 
-// Set replaces the list (tests).
-func (s *Source) Set(m *Map) { s.current.Store(m) }
-
 // Start loads the saved copy, then fetches a new one when it is a day old
 // (and every day after) until ctx ends.
 func (s *Source) Start(ctx context.Context) {

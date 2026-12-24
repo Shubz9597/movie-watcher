@@ -56,6 +56,15 @@ type Title struct {
 	// Anime marks a show or film listed in the community anime list (it is
 	// otherwise typed by its catalog: a TMDb show stays "series").
 	Anime bool `json:"anime,omitempty"`
+
+	// People and trailer (detail only). Trailer is a YouTube video key.
+	Tagline   string   `json:"tagline,omitempty"`
+	Cast      []Credit `json:"cast,omitempty"`
+	Directors []Credit `json:"directors,omitempty"`
+	Writers   []Credit `json:"writers,omitempty"`
+	Creators  []Credit `json:"creators,omitempty"`
+	Networks  []string `json:"networks,omitempty"`
+	Trailer   string   `json:"trailer,omitempty"`
 }
 
 // SeriesLink is a season of a grouped TMDb show: the entry's episode N is the

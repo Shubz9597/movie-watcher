@@ -24,6 +24,14 @@ export type Card = {
   popularity?: number;
 };
 
+/** Someone credited on a title; `id` opens their page. */
+export type PersonCredit = {
+  id: number;
+  name: string;
+  character?: string;
+  photo?: string;
+};
+
 export type Detail = {
   id: number;
   title: string;
@@ -36,7 +44,7 @@ export type Detail = {
   logoUrl?: string | null;
   genres?: string[];
   runtime?: number | null;
-  cast?: { name: string; character?: string }[];
+  cast?: PersonCredit[];
   trailerKey?: string | null;
   imdbId?: string | undefined;
   originalLanguage?: string;
@@ -51,8 +59,9 @@ export type Detail = {
   /** A film's first digital (streaming / to buy) release, YYYY-MM-DD. */
   digitalRelease?: string | null;
   status?: string | null;
-  directors?: string[];
-  writers?: string[];
+  directors?: PersonCredit[];
+  writers?: PersonCredit[];
+  creators?: PersonCredit[];
   networks?: string[];
   totalEpisodes?: number | null;
   malId?: number | null;
@@ -80,11 +89,18 @@ export type BackendTitleDetail = {
   anime?: boolean;
   releaseDate?: string;
   digitalRelease?: string;
+  tagline?: string;
+  cast?: PersonCredit[];
+  directors?: PersonCredit[];
+  writers?: PersonCredit[];
+  creators?: PersonCredit[];
+  networks?: string[];
+  /** YouTube video id. */
+  trailer?: string;
 };
 
 // detailFromBackendTitle maps the BFF title detail onto the renderer Detail
-// shape (T042.3). Fields the backend contract does not supply (cast, tagline,
-// directors, networks, trailer keys) stay unknown instead of being invented.
+// shape (T042.3). Fields the server did not supply stay empty, never invented.
 export function detailFromBackendTitle(row: BackendTitleDetail): Detail {
   const providerIds = row.providerIds ?? {};
   const canonical = row.type === 'anime' && providerIds.anilist
@@ -108,8 +124,13 @@ export function detailFromBackendTitle(row: BackendTitleDetail): Detail {
     logoUrl: row.artwork?.logo ?? null,
     genres: Array.isArray(row.genres) ? row.genres.filter((genre): genre is string => Boolean(genre)) : [],
     runtime: typeof row.runtime === 'number' && row.runtime > 0 ? row.runtime : null,
-    cast: [],
-    trailerKey: null,
+    tagline: row.tagline || null,
+    cast: row.cast ?? [],
+    directors: row.directors ?? [],
+    writers: row.writers ?? [],
+    creators: row.creators ?? [],
+    networks: row.networks ?? [],
+    trailerKey: row.trailer || null,
     imdbId: row.imdbId || providerIds.imdb || undefined,
     tmdbPopularity: null,
     tmdbRatingPct: null,

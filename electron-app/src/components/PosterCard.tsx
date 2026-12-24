@@ -8,13 +8,11 @@ const PREFETCH_DELAY_MS = 300;
 // memo every parent render (typing, page append) reconciles every card.
 function PosterCardBase({
   movie,
-  rank,
   label,
   onOpen,
   onPrefetch,
 }: {
   movie: MovieCard;
-  rank?: number;
   /** Kind/format label, e.g. "Anime movie" (search results). */
   label?: string;
   onOpen: (movie: MovieCard) => void;
@@ -86,14 +84,6 @@ function PosterCardBase({
         )}
 
         <div className="absolute inset-0 bg-black/0 transition group-hover:bg-black/25" />
-
-        {typeof rank === 'number' && rank <= 3 ? (
-          // No backdrop blur: one blur layer per rail card is a mobile-GPU
-          // scroll killer; the solid scrim is equally readable.
-          <span className="poster-rank type-caption text-numeric absolute left-2.5 top-2.5 rounded bg-black/80 px-2 py-1 font-medium text-white/90">
-            #{rank}
-          </span>
-        ) : null}
 
         {movie.isNew ? (
           <span className="type-caption absolute bottom-2.5 left-2.5 rounded bg-white px-2 py-1 font-medium text-black">

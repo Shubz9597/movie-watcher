@@ -99,20 +99,18 @@ function CarouselRow({
             className="carousel-rail hide-scrollbar pb-2"
             aria-label={`${title} carousel`}
           >
-            {visible.map((movie, index) => (
+            {visible.map((movie) => (
               <li key={`${movie.sourceProvider || 'unknown'}-${movie.sourceKind || 'unknown'}-${movie.id}`} className="carousel-slide">
                 <div className="relative">
                   <PosterCard
                     movie={movie}
-                    rank={index + 1}
                     onOpen={onOpen}
                     onPrefetch={onPrefetch}
                   />
                   {/* Watch Later / Favourites overlays (libraryKind set):
                       siblings of the card button — never nested buttons.
                       Vertical column on the right edge with a scrim, so the
-                      controls stay clear of the rank badge and readable on
-                      busy poster art. */}
+                      controls stay readable on busy poster art. */}
                   {libraryKind ? (
                     <div className="poster-actions absolute right-1.5 top-1.5 z-10 flex flex-col gap-1.5">
                       <LibraryToggle canonicalId={canonicalIdFor(movie)} field="watch-later" variant="overlay" />

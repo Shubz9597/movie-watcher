@@ -328,6 +328,22 @@ type tmdbDetailResponse struct {
 			} `json:"release_dates"`
 		} `json:"results"`
 	} `json:"release_dates"`
+	Tagline string `json:"tagline"`
+	// Credits (films) and AggregateCredits (shows: the whole run's cast, not
+	// just the latest season's), CreatedBy, Networks and Videos fill the
+	// title page's people and trailer.
+	Credits          tmdbCredits `json:"credits"`
+	AggregateCredits tmdbCredits `json:"aggregate_credits"`
+	CreatedBy        []struct {
+		ID   int64  `json:"id"`
+		Name string `json:"name"`
+	} `json:"created_by"`
+	Networks []struct {
+		Name string `json:"name"`
+	} `json:"networks"`
+	Videos struct {
+		Results []tmdbVideo `json:"results"`
+	} `json:"videos"`
 }
 
 // Detail resolves a tmdb:<id> title. Qualified external ids ("movie:N" /
@@ -347,9 +363,16 @@ func (p *TMDb) Detail(ctx context.Context, request DetailRequest) (Title, error)
 	var payload tmdbDetailResponse
 	// Images ride along with every detail fetch (logo artwork for the player
 	// buffering overlay); one extra upstream field, no second request.
-	detailParams := map[string]string{"append_to_response": "images,alternative_titles,external_ids", "include_image_language": "en,null"}
+	params := func(extra string) map[string]string {
+		return map[string]string{
+			"append_to_response":     "images,alternative_titles,external_ids,videos," + extra,
+			"include_image_language": "en,null",
+			"include_video_language": "en,ja,null",
+		}
+	}
+	tvParams := params("aggregate_credits")
 	// Films also bring their release dates (digital release: Coming soon).
-	movieParams := map[string]string{"append_to_response": detailParams["append_to_response"] + ",release_dates", "include_image_language": detailParams["include_image_language"]}
+	movieParams := params("credits,release_dates")
 	if mediaType == "" {
 		movieErr := fetchJSON(ctx, p.http, p.endpoint("/3/movie/"+externalID, movieParams), &payload)
 		if movieErr == nil {
@@ -359,17 +382,17 @@ func (p *TMDb) Detail(ctx context.Context, request DetailRequest) (Title, error)
 			return Title{}, movieErr
 		}
 		payload = tmdbDetailResponse{}
-		tvErr := fetchJSON(ctx, p.http, p.endpoint("/3/tv/"+externalID, detailParams), &payload)
+		tvErr := fetchJSON(ctx, p.http, p.endpoint("/3/tv/"+externalID, tvParams), &payload)
 		if tvErr == nil {
 			return p.detailToTitle("tv", externalID, payload), nil
 		}
 		return Title{}, ErrNotFound
 	}
-	path, params := "/3/movie/", movieParams
+	path, query := "/3/movie/", movieParams
 	if mediaType == "tv" {
-		path, params = "/3/tv/", detailParams
+		path, query = "/3/tv/", tvParams
 	}
-	if err := fetchJSON(ctx, p.http, p.endpoint(path+externalID, params), &payload); err != nil {
+	if err := fetchJSON(ctx, p.http, p.endpoint(path+externalID, query), &payload); err != nil {
 		return Title{}, err
 	}
 	return p.detailToTitle(mediaType, externalID, payload), nil
@@ -398,8 +421,25 @@ func (p *TMDb) detailToTitle(mediaType, externalID string, payload tmdbDetailRes
 	if fallbackLogo != "" {
 		title.Artwork["logo"] = "https://image.tmdb.org/t/p/w500" + fallbackLogo
 	}
+	title.Tagline = strings.TrimSpace(payload.Tagline)
+	title.Trailer = tmdbTrailer(payload.Videos.Results)
 	if mediaType != "tv" {
 		title.DigitalRelease = tmdbDigitalRelease(payload)
+		title.Cast = payload.Credits.cast()
+		title.Directors = payload.Credits.crew("Director")
+		title.Writers = payload.Credits.crew("Screenplay", "Writer", "Story")
+	} else {
+		title.Cast = payload.AggregateCredits.cast()
+		for _, creator := range payload.CreatedBy {
+			if creator.ID != 0 && creator.Name != "" {
+				title.Creators = append(title.Creators, Credit{ID: creator.ID, Name: creator.Name})
+			}
+		}
+		for _, network := range payload.Networks {
+			if network.Name != "" {
+				title.Networks = append(title.Networks, network.Name)
+			}
+		}
 	}
 	imdbID := strings.TrimSpace(payload.IMDbID)
 	if imdbID == "" {

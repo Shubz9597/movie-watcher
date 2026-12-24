@@ -44,16 +44,16 @@ button:disabled { cursor: default; }
 body :focus-visible { outline-color: var(--cinema-accent); }
 
 .app-header { background: #101112f5; backdrop-filter: blur(16px); }
-.app-header > div { height: 84px; gap: 30px; }
+.app-header > div { gap: 30px; }
 .brand-home { padding-right: 10px; }
 .brand-home img { width: 40px; height: 40px; }
 .brand-wordmark { font-size: 21px; font-weight: 700; letter-spacing: -.035em; color: var(--cinema-ink); }
 .brand-wordmark > span { color: var(--cinema-accent); }
 .app-header nav { border: 0; padding-left: 0; gap: 4px; }
-.app-header nav button { position: relative; border-radius: 8px; font-weight: 500; }
+.app-header nav button { position: relative; border-radius: 8px; }
 .app-header [aria-current='page'] { color: var(--cinema-accent); }
 .app-header nav [aria-current='page']::after {
-  content: ''; position: absolute; bottom: -20px; left: 16px; right: 16px; height: 2px; background: var(--cinema-accent);
+  content: ''; position: absolute; left: 16px; right: 16px; background: var(--cinema-accent);
 }
 .app-header button[aria-label='Search titles'] { border-color: #ffffff12; background: #ffffff04; border-radius: 10px; width: 250px; }
 .app-header kbd { font-size: 10px; border: 1px solid #ffffff1c; padding: 2px 5px; border-radius: 4px; }
@@ -62,8 +62,7 @@ body :focus-visible { outline-color: var(--cinema-accent); }
 .mobile-settings, .mobile-settings > header { background: var(--cinema-canvas); }
 .mobile-settings input { background: #191b1d; border-color: #ffffff1f; border-radius: 10px; }
 .compact-header .brand-wordmark { font-size: 18px; }
-.destination-bar { background: #141618; box-shadow: 0 -12px 24px -12px #000c; }
-.destination-bar button { color: #b3b4b2; }
+.destination-bar { box-shadow: 0 -12px 24px -12px #000c; }
 .destination-bar [aria-current='page'] { color: var(--cinema-accent); }
 .destination-bar button { position: relative; gap: 5px; }
 .destination-bar [aria-current='page']::before { content: ''; position: absolute; top: -8px; width: 26px; height: 2px; background: var(--cinema-accent); border-radius: 2px; }
@@ -79,18 +78,17 @@ body :focus-visible { outline-color: var(--cinema-accent); }
 .featured-actions { margin-top: 26px; }
 .cinema-primary { background: var(--cinema-accent); color: #201a13; padding-inline: 26px; border-radius: 9px; font-weight: 700; }
 .cinema-primary:hover { background: #f1ce9c; }
-.featured-actions > button:not(.cinema-primary) { background: #151718aa; border-color: #ffffff2b; border-radius: 9px; }
+.featured-actions > button:not(.cinema-primary) { border-radius: 9px; }
 
 .home-shelves { padding-top: 0; }
 .home-shelves > section, .home-shelves > div > section { padding-block: 26px; }
-.home-shelves .type-row-title, .catalog-shelf .type-row-title { font-size: 21px; line-height: 1.4; letter-spacing: -.025em; font-weight: 600; }
-.shelf-see-all { font-size: 12px; color: #b6b7b5; gap: 6px; }
+.home-shelves .type-row-title, .catalog-shelf .type-row-title { letter-spacing: -.025em; }
+.shelf-see-all { gap: 6px; }
 .shelf-heading { align-items: center; }
 .catalog-shelf .shelf-heading { margin-bottom: 20px; }
 .poster-art { border-radius: 12px; border: 0; background: var(--cinema-panel); }
-.poster-card h3 { font-size: 13px; line-height: 1.55; font-weight: 600; color: #e3e2df; text-wrap: balance; }
-.poster-card .type-caption { font-size: 11px; color: #bdbdbb; }
-.poster-card .poster-rank { color: #f4eee5; font-size: 10px; background: #171818e8; border-radius: 5px; }
+.poster-card h3 { font-size: 13px; line-height: 1.55; }
+.poster-card .type-caption { font-size: 11px; }
 .poster-actions button { background: #111315e8; }
 @media (hover: hover) and (pointer: fine) {
   .poster-actions { opacity: 0; transition: opacity 160ms ease-out; }
@@ -102,17 +100,14 @@ body :focus-visible { outline-color: var(--cinema-accent); }
 .carousel-shell { --carousel-columns: 6.5; --carousel-gap: 20px; }
 .rail-arrow:hover { color: var(--cinema-accent); }
 .continue-card > div:first-child { border: 0; border-radius: 12px; }
-.continue-card > div:first-child > div:last-child { height: 3px; background: #ffffff30; }
 .continue-card > div:first-child > div:last-child > div { background: var(--cinema-accent); }
 .continue-card > div:first-child > button { width: 42px; height: 42px; background: #f3eee5; }
 .continue-card > div:last-child { margin-top: 6px; }
-@media (min-width: 1024px) { .continue-card { width: 280px; } }
-.continue-card > div:last-child > button:first-child { padding-left: 0; font-size: 15px; font-weight: 600; color: #ecebe7; }
+.continue-card > div:last-child > button:first-child { padding-left: 0; font-size: 15px; color: #ecebe7; }
 .continue-card > div:last-child > button:first-child :last-child { font-weight: 400; color: #b3b4b2; font-size: 12px; margin-top: 2px; }
 .library-page { padding-top: 44px; }
-.library-page > div:first-of-type h1 { font-size: 32px; font-weight: 600; }
-.library-page [role='tab'][aria-selected='true'] { color: var(--cinema-accent); border-color: var(--cinema-accent); }
-.library-page [role='tab'][aria-selected='true']::after { background: var(--cinema-accent); }
+.library-page > div:first-of-type h1 { font-weight: 600; }
+.library-page [role='tab'][aria-selected='true'] { color: var(--cinema-accent); }
 .library-card { align-self: start; }
 @media (min-width: 1024px) {
   /* Library posters match the home shelves' size instead of stretching. */
@@ -120,10 +115,6 @@ body :focus-visible { outline-color: var(--cinema-accent); }
   /* Search results and trending: the same poster size as Library and Home. */
   .search-page .search-result-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); column-gap: 20px; }
 }
-.library-card-placeholder { background: radial-gradient(120% 80% at 30% 20%, #2c2a26 0%, #1a1b1d 60%, #151618 100%); }
-.library-card-initials { font-size: 38px; font-weight: 700; letter-spacing: -.04em; color: #e7bd82c0; }
-.library-card .text-xs { color: #b3b4b2; }
-.library-card-badge { background: #101112cc; color: #d6d4cf; letter-spacing: .01em; font-size: 11px; }
 
 /* Headings: one weight family so page, panel and shelf titles read as a set. */
 .type-section-title, .type-panel-title { font-weight: 650; letter-spacing: -.03em; }
@@ -150,12 +141,11 @@ body :focus-visible { outline-color: var(--cinema-accent); }
 .see-all-heading > :first-child:not(h1) { margin-left: -14px; }
 .title-page p { color: #c3c3bf; }
 .title-page .type-caption { color: #b8b8b5; }
-.title-page .genre-chip { border-color: #ffffff1f; background: #ffffff0a; color: #d6d4cf; font-size: 13px; }
 .title-page [aria-label='Title actions'] > button:not(.cinema-primary) { color: #e8e6e1; }
 
 /* Sources: one calm panel; Play is a quiet pill that warms on hover. */
-.source-panel { background: #16181a; border-color: #ffffff14; border-radius: 16px; box-shadow: 0 24px 48px -28px #000; }
-.source-panel h3 { font-weight: 650; letter-spacing: -.02em; }
+.source-panel { border-radius: 16px; }
+.source-panel h3 { letter-spacing: -.02em; }
 .source-panel h3 + p { font-size: 12px; color: #b3b4b2; }
 .source-panel .source-play.sm\:hidden { width: 40px; height: 40px; }
 .source-panel ul > li { transition: background-color 140ms ease-out; }
@@ -165,12 +155,11 @@ body :focus-visible { outline-color: var(--cinema-accent); }
 .source-panel .source-play { background: #ffffff0f; color: var(--cinema-ink); border: 0; border-radius: 999px; font-weight: 600; }
 .source-panel .source-play:hover { background: var(--cinema-accent); color: #201a13; border-color: transparent; }
 aside.source-panel { min-height: 0; }
-.source-panel ul > li > div { padding-block: 14px 8px; }
-.source-panel .source-details-toggle { padding-inline: 0; min-height: 32px; margin-top: -6px; font-size: 12px; font-weight: 600; color: #c9c7c2; text-decoration: underline; text-decoration-color: #ffffff30; text-underline-offset: 4px; }
+.source-panel .source-details-toggle { padding-inline: 0; margin-top: -6px; font-size: 12px; font-weight: 600; text-decoration-color: #ffffff30; text-underline-offset: 4px; }
 .source-panel .source-details-toggle:hover { color: var(--cinema-accent); }
 
 /* Episodes: the same calm panel as Sources. */
-aside.episode-panel { background: #16181a; border-color: #ffffff14; border-radius: 16px; min-height: 0; box-shadow: 0 24px 48px -28px #000; }
+aside.episode-panel { background: #16181a; border-color: #ffffff14; border-radius: 16px; min-height: 0; }
 .episode-panel h3 { font-weight: 650; letter-spacing: -.02em; }
 .episode-still { background: linear-gradient(150deg, #24262a 0%, #1a1c1e 100%); }
 .search-page { padding-top: 26px; }
@@ -179,24 +168,18 @@ aside.episode-panel { background: #16181a; border-color: #ffffff14; border-radiu
 /* Downloads: one flat list, gold for anything in motion. */
 .downloads-page .type-secondary { color: #b3b4b2; }
 .downloads-page .download-progress-fill { background: var(--cinema-accent); }
-.downloads-page .download-active-text { color: var(--cinema-accent); }
-.downloads-page ul.space-y-3 > li + li { margin-top: 18px; }
 /* Row actions (Pause, Retry) sit with the status they act on. */
 .downloads-page li [aria-live='polite'] > .mt-2 { justify-content: flex-start; margin-top: 6px; }
 .downloads-page li [aria-live='polite'] > div:first-child { margin-bottom: 6px; }
 .downloads-page li [aria-live='polite'] > .mt-2 > span:empty { display: none; }
-.downloads-page .text-red-300 { color: #f19a8f; }
 .download-still-empty { position: relative; background: linear-gradient(150deg, #26282c 0%, #1a1c1e 100%); }
-.download-row-action { min-height: 40px; border: 0; background: #ffffff12; border-radius: 999px; font-weight: 600; }
-.download-row-action:hover { background: #ffffff1f; }
+.download-row-action { border: 0; border-radius: 999px; font-weight: 600; }
 .download-select-bar { background: #141618; }
 .downloads-selecting .compact-header > :last-child { visibility: hidden; }
 .downloads-page .download-done { background: transparent; color: var(--cinema-accent); font-weight: 700; padding-inline: 12px; }
 .downloads-page .download-done:hover { background: #e7bd8214; }
-.downloads-page .download-storage-meter { background: #ffffff14; }
-.downloads-page .download-storage-meter .download-progress-fill { background: #ecebe7; }
 /* Speed / ETA: quiet labels, bright values, one tight group with Pause. */
-.downloads-page .download-rate { gap: 14px; color: #8e908f; }
+.downloads-page .download-rate { gap: 14px; }
 .downloads-page .download-rate span span { color: #e6e4df; font-weight: 600; }
 .downloads-page li [aria-live='polite'] > .mt-2 { row-gap: 10px; }
 /* Selecting: the header is just the selection; the delete bar shows it's a
@@ -208,12 +191,10 @@ aside.episode-panel { background: #16181a; border-color: #ffffff14; border-radiu
 /* In-progress and failed rows read top-down like finished rows: status sits
    under the title instead of being pushed to the poster's foot. */
 .downloads-page li > div.flex-col { justify-content: flex-start; gap: 4px; }
-.downloads-page [role='progressbar'] { height: 5px; }
-.downloads-page .text-red-300 { color: #e8a49a; }
 /* Every row's trailing control sits on the row's vertical centre. */
 .downloads-page li:has(> div.flex-col) { position: relative; }
 .downloads-page li > div.flex-col { padding-right: 44px; }
-.downloads-page li > div.flex-col > div:first-child > :not(:first-child) { position: absolute; right: 8px; top: 50%; margin: 0; transform: translateY(-50%); }
+.downloads-page li > div.flex-col > div:first-child > :not(:first-child) { position: absolute; top: 50%; margin: 0; transform: translateY(-50%); }
 /* Episode rows run taller than their 16:9 tile: the control centres on the
    tile, beside the title, and the progress bar keeps the full width. */
 .downloads-page li:has(> .aspect-video) > div.flex-col { padding-right: 0; }
@@ -223,7 +204,6 @@ aside.episode-panel { background: #16181a; border-color: #ffffff14; border-radiu
   .downloads-page li:has(> .aspect-video) > div.flex-col > div:first-child > :not(:first-child) { top: 46px; }
 }
 .download-select-bar button { border-radius: 999px; }
-.downloads-page h3 { font-weight: 600; color: #d6d4cf; }
 /* Downloads buttons are pills throughout. */
 .downloads-page .download-state button { border-radius: 999px; padding-inline: 24px; }
 /* Not selectable while selecting: clearly out of play. */
@@ -251,32 +231,25 @@ aside.episode-panel { background: #16181a; border-color: #ffffff14; border-radiu
   .carousel-shell { --carousel-columns: 4.3; }
 }
 @media (max-width: 639px) {
-  .featured-hero { min-height: 515px; }
-  .featured-content { min-height: 515px; align-items: flex-end; padding-top: 180px; padding-bottom: 74px; }
+  .featured-content { align-items: flex-end; }
   .featured-art { object-position: 65% top; }
-  .featured-scrim { background: linear-gradient(0deg, #101112 0%, #101112ee 24%, #1011129c 48%, #10111205 85%); }
   .featured-copy .type-feature-title { font-size: 36px; line-height: 1.12; max-width: 16ch; }
   .featured-description { font-size: 13px; line-height: 1.75; margin-top: 12px; -webkit-line-clamp: 2; }
   .featured-meta { font-size: 12px; margin-top: 14px; }
   .featured-actions { margin-top: 20px; gap: 10px; }
   .featured-actions button { font-size: 12px; }
   .featured-hero:not(:has(.featured-controls)) .featured-content { padding-bottom: 32px; }
-  .home-shelves > section, .home-shelves > div > section, .catalog-shelf { padding-block: 8px; }
-  .catalog-shelf .shelf-heading { margin-bottom: 14px; }
   .continue-card > div:last-child > button:first-child { font-size: 14px; }
-  .home-shelves .type-row-title, .catalog-shelf .type-row-title { font-size: 19px; }
-  .carousel-shell { --carousel-columns: 2.6; --carousel-gap: 13px; }
+  .carousel-shell { --carousel-gap: 13px; }
   /* Touch: one compact column of small chips; full 44px hit area kept. */
   .poster-actions { gap: 0; right: 0; top: 0; }
   .poster-actions button { background: transparent; border: 0; }
   .poster-actions button::before { content: ''; position: absolute; inset: 7px; border-radius: 999px; background: #101112b8; z-index: -1; }
   .poster-actions button { isolation: isolate; }
   .poster-actions button svg { width: 15px; height: 15px; }
-  .poster-card .poster-rank { top: 8px; left: 8px; }
   /* Details lines up with the release text, past the 40px play tile. */
   .source-panel .source-details-toggle { margin-left: 52px; }
   .library-page { padding-top: 24px; }
-  .title-page { padding-top: 24px; }
 }
 /* Touch has no hover reveal: rails show only what is already saved; saving
    happens on the title page. Keeps the artwork clear. */
@@ -301,24 +274,16 @@ aside.episode-panel { background: #16181a; border-color: #ffffff14; border-radiu
 .episode-season-trigger:hover { background: #ffffff1a; }
 /* Title text sits on artwork: on phones the copy spans the width, so the
    artwork darkens toward the text instead of only from the left. */
-@media (max-width: 639px) {
-  .title-page > .title-backdrop img { filter: brightness(.62) saturate(.9); }
-  .title-page > .title-scrim { background: linear-gradient(180deg, #10111266 0%, #101112a6 30%, #101112e0 58%, #101112 82%); }
-}
 .title-page .title-genres { color: #b9b8b4; }
-.title-page .title-attribution { color: #8e8f8d; }
 /* Continue watching: progress reads at a glance. */
 .continue-card > div:first-child > div:last-child { height: 4px; background: #ffffff38; }
 /* Rank numbers: a quiet corner mark, not a sticker. */
-.poster-card .poster-rank { background: #101112b8; color: #e9e5dc; font-weight: 700; backdrop-filter: blur(6px); }
 /* Missing artwork: calmer initials. */
-.library-card-initials { font-size: 28px; color: #e7bd8290; }
 /* Sources: quality first, a calm two-line name. */
-.source-panel .source-quality { background: #e7bd821f; color: var(--cinema-accent); }
 aside.episode-panel.episode-panel--page { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 @media (min-width: 1024px) {
   /* Wide screens without the desktop app's side panel: one readable column. */
-  aside.episode-panel.episode-panel--page { margin-inline: 0; max-width: 60rem; }
+  aside.episode-panel.episode-panel--page { margin-inline: 0; }
   .episode-panel--page > div:first-of-type, .episode-panel--page .episode-row-main, .episode-panel--page .episode-overview { padding-left: 0; padding-inline-start: 0; }
   .episode-panel--page > div:first-of-type { padding-right: 0; }
 }
@@ -327,22 +292,14 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 /* The tab bar gets its own layer: poster images must never paint over it. */
 .destination-bar { transform: translateZ(0); }
 /* Phone shelves breathe: more space between rows. */
-@media (max-width: 639px) {
-  .home-shelves > section, .home-shelves > div > section, .catalog-shelf { padding-block: 16px; }
-}
 /* Library: a clear active tab. */
 .library-page [role='tab'][aria-selected='true']::after { height: 3px; border-radius: 2px; }
 /* Readable small print. */
-.title-page .title-attribution { font-size: 12px; }
 .title-page [aria-label='Title actions'] { gap: 8px; }
 /* Watched marks visible at rest. */
-.episode-panel .content-auto-row button[aria-pressed='false'] svg { color: #ffffff80; }
 /* Downloads: quiet labels but readable; rows breathe. */
-.downloads-page .download-rate { color: #a6a8a7; }
-.downloads-page ul.space-y-3 > li + li { margin-top: 22px; }
 .downloads-page [role='progressbar'] { height: 6px; }
 /* Sources: roomier rows, a one-line name on wide screens (Details has it all). */
-.source-panel ul > li > div { padding-block: 18px 10px; }
 @media (min-width: 640px) { .source-panel .source-name { -webkit-line-clamp: 1; } }
 
 /* ---- Review round 3 ---- */
@@ -358,66 +315,43 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
   .title-page .grid.mt-8 { margin-top: 14px; }
 }
 /* Labelled title tools. */
-.title-action { color: #d9d7d2; }
-.title-action:hover { background: #ffffff0d; }
 .title-action[aria-pressed='true'] { color: #fff; }
 /* Episodes: a scannable title, roomy description. */
 .episode-row-main .text-\[15px\] { font-size: 16px; }
-@media (max-width: 639px) {
-  .title-page .measure-prose { font-size: 15px; line-height: 1.65; color: #cfcdc8; }
-  .title-page .grid.mt-8 > div:first-child { row-gap: 22px; }
-}
 
 /* ---- Review round 4 ---- */
 /* "More" reads as an action. */
 .episode-overview button { color: var(--cinema-accent); }
 /* Wide screens: an episode's description sits under its title, beside the
    picture's column, instead of under the picture. */
-@media (min-width: 1024px) {
-  .episode-panel--page .episode-overview { padding-left: 176px; margin-top: -42px; min-height: 0; }
-  .episode-panel--page .content-auto-row { padding-bottom: 10px; }
-}
 /* Sources: the release name is supporting text. */
-.source-panel ul > li p.source-name { font-size: 13px; color: #d4d2cd; }
-.source-panel { background: #16181ae6; }
 /* Downloads: the storage line breathes above its meter. */
 .downloads-page .download-storage-meter { margin-top: 10px; margin-bottom: 6px; }
 /* Bottom bar: inactive destinations readable. */
 .destination-bar button { color: #c2c3c0; }
 /* Missing artwork: a quiet tile, not a loud placeholder. */
-.library-card-badge { background: #10111299; color: #bdbbb6; font-size: 10px; }
-.library-card-initials { color: #e7bd8270; }
-.library-card-placeholder { background: linear-gradient(160deg, #2a2722 0%, #1c1d1f 55%, #151618 100%); box-shadow: inset 0 0 0 1px #ffffff0f; }
 .library-card-cover-title { letter-spacing: -.01em; text-wrap: balance; }
-@media (min-width: 1024px) { .episode-panel--page .episode-overview { margin-top: -30px; } }
-.downloads-page .download-storage-meter { height: 5px; }
-.downloads-page .download-active-text { font-weight: 600; }
 .library-page section + section { margin-top: 12px; }
 
 /* ---- Review round 5 ---- */
 /* Source rows on wide screens: badges and a one-line name on the first
    line, quiet details beneath the name. */
 @media (min-width: 640px) {
-  .source-panel .source-row-text { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; }
-  .source-panel .source-badges { grid-column: 1; grid-row: 1; margin: 0; flex-wrap: nowrap; }
-  .source-panel .source-name { grid-column: 2; grid-row: 1; margin: 0; font-size: 14px; }
-  .source-panel .source-meta { grid-column: 2; grid-row: 2; margin-top: 4px; }
+  .source-panel .source-row-text { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
+  .source-panel .source-badges { grid-column: 1; grid-row: 1; margin: 0; }
+  .source-panel .source-name { margin: 0; }
   .source-panel .source-details-toggle { margin-left: 0; }
 }
-.source-panel .source-meta { color: #a9a8a4; column-gap: 14px; }
+.source-panel .source-meta { column-gap: 14px; }
 /* Library: the selected collection stands out from the other. */
-.library-page [role='tab'][aria-selected='false'] { color: #9c9d9b; }
 
 /* ---- Review round 6 ---- */
-.episode-overview .episode-more { color: var(--cinema-accent); background: linear-gradient(90deg, #10111200 0%, var(--cinema-canvas) 38%); }
+.episode-overview .episode-more { color: var(--cinema-accent); }
 .episode-overview .episode-more[aria-expanded='true'] { background: none; }
-.episode-overview .episode-more::after { content: ''; position: absolute; inset: -12px -8px; } /* 44px touch area */
-.episode-overview .episode-more { position: relative; }
-.episode-overview .episode-more:not([aria-expanded='true']) { position: absolute; }
+.episode-overview .episode-more::after { content: ''; position: absolute; } /* 44px touch area */
 .library-page [role='tab'][aria-selected='false'] { color: #b8b9b6; }
 .downloads-page ul.space-y-3 > li + li { margin-top: 18px; }
 @media (max-width: 639px) {
-  .featured-description { color: #dcdad4; }
   .poster-card h3 { font-size: 14px; }
   .poster-card .type-caption { font-size: 12px; }
 }
@@ -428,33 +362,22 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 /* Sources on wide screens: what you choose by (quality, size, seeders)
    leads; the release name is a quiet second line. */
 @media (min-width: 640px) {
-  .source-panel .source-meta { grid-column: 2; grid-row: 1; margin-top: 0; color: #e6e4df; font-size: 13px; }
+  .source-panel .source-meta { grid-column: 2; grid-row: 1; }
   .source-panel .source-name { grid-column: 1 / -1; grid-row: 2; margin-top: 6px; font-size: 12.5px; color: #9d9c98; }
-  .source-panel ul > li p.source-name { color: #9d9c98; font-size: 12.5px; }
 }
-/* Phones: posters without rank stickers. */
-@media (max-width: 639px) { .poster-card .poster-rank { display: none; } }
 /* Grids: titles reserve two lines so rows line up. */
-.search-result-grid .poster-card h3, .library-card .line-clamp-2 { min-height: 2.6em; }
 
 /* ---- Review round 8 ---- */
 /* Rank numbers: a quiet numeral, not a sticker. */
-.poster-card .poster-rank { background: transparent; backdrop-filter: none; color: #fff; font-size: 13px; font-weight: 800; text-shadow: 0 1px 3px #000, 0 0 8px #000c; }
-.shelf-see-all { color: var(--cinema-accent); }
-@media (max-width: 639px) {
-  .featured-scrim { background: linear-gradient(0deg, #101112 0%, #101112f2 28%, #101112b8 50%, #10111226 80%, #10111200 100%); }
-}
 
 /* ---- Review round 9 ---- */
 /* Episode watched marks and the season picker read as controls. */
 .episode-panel .content-auto-row button[aria-pressed='false'] svg { color: #ffffffb0; }
 .episode-season-trigger { box-shadow: inset 0 0 0 1px #ffffff26; }
 /* The cut-off line fades out under "More" instead of stopping abruptly. */
-.episode-overview .episode-more:not([aria-expanded='true']) { padding-left: 64px; background: linear-gradient(90deg, #10111200 0%, var(--cinema-canvas) 55%); }
+.episode-overview .episode-more:not([aria-expanded='true']) { padding-left: 64px; }
 /* Downloads: status text in white; gold is for the bar. */
-.downloads-page .download-active-text { color: #ecebe7; }
 /* Sources: more air between rows. */
-.source-panel ul > li > div { padding-block: 20px 12px; }
 /* Desktop nav: a clear current page. */
 .app-header nav [aria-current='page']::after { height: 3px; border-radius: 2px; }
 
@@ -474,20 +397,12 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
   .title-page .title-topline { display: none; }
 }
 /* Desktop title copy over artwork: a wider, darker left scrim; brighter body. */
-@media (min-width: 640px) {
-  .title-page > .title-scrim { background: linear-gradient(90deg, #101112f5 0%, #101112e0 34%, #10111299 55%, #10111220 80%, #10111200 100%); }
-  .title-page .measure-prose { color: #dcdad5; }
-  .title-page .title-attribution { color: #a3a3a0; }
-}
 
 /* Wide screens without the desktop app's side panel: the episode list
    spans the page; bigger stills, hairline rows, the mark on the title. */
 @media (min-width: 1024px) {
-  aside.episode-panel.episode-panel--page { max-width: none; }
-  .episode-panel--page .episode-row-main > div:first-child { width: 224px; }
-  .episode-panel--page .episode-overview { padding-left: 240px; margin-top: -58px; }
   .episode-panel--page .content-auto-row { border-bottom: 1px solid #ffffff12; padding-bottom: 14px; }
-  .episode-panel--page .content-auto-row + .content-auto-row { margin-top: 0; padding-top: 6px; }
+  .episode-panel--page .content-auto-row + .content-auto-row { margin-top: 0; }
   .episode-panel--page .episode-row-main { align-items: flex-start; }
   .episode-panel--page .episode-row-main > div:nth-child(2) { padding-top: 6px; }
 }
@@ -496,22 +411,15 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 .shelf-see-all { color: #c9c8c4; }
 .shelf-see-all:hover { color: var(--cinema-accent); }
 /* Rank numbers: a small dark backing so they read on any poster. */
-.poster-card .poster-rank { background: #000000a6; border-radius: 6px; text-shadow: none; font-size: 12px; }
 
 /* Phone hero: swipe moves it; keep the dots and pause, tighten the gaps. */
-@media (max-width: 639px) {
-  .featured-content { padding-bottom: 58px; }
-  .catalog-shelf .shelf-heading { margin-bottom: 8px; }
-}
 
 /* Downloads: secondary actions look tappable; status in the secondary tone. */
 .download-row-action { background: #2a2c33; box-shadow: inset 0 0 0 1px #ffffff1f; }
 .download-row-action:hover { background: #33363e; }
-.downloads-page .download-active-text { color: #c9c8c4; }
-.downloads-page h3 { font-size: 17px; color: #d6d4cf; }
 @media (min-width: 1024px) {
   /* The description starts right under the title and running time. */
-  .episode-panel--page .episode-overview { margin-top: -86px; min-height: 0; }
+  .episode-panel--page .episode-overview { min-height: 0; }
   .episode-panel--page .episode-overview p { min-height: 0; }
 }
 
@@ -519,87 +427,60 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 /* Library captions: year straight under the title. */
 .library-card .line-clamp-2 { min-height: 0; line-height: 1.3; }
 /* A soft fade above the tab bar so content passing under it reads as scrolling. */
-.destination-bar::before { content: ''; position: absolute; left: 0; right: 0; top: -24px; height: 24px; background: linear-gradient(180deg, #14161800, #141618); pointer-events: none; }
+.destination-bar::before { position: absolute; left: 0; right: 0; top: -24px; height: 24px; background: linear-gradient(180deg, #14161800, #141618); pointer-events: none; }
 /* Phone title page: one clear type scale and tighter rhythm. */
 @media (max-width: 639px) {
-  .title-page .measure-prose { font-size: 15px; line-height: 1.55; color: #d9d7d2; }
-  .title-page .title-genres { font-size: 13px; color: #a9a8a4; margin-top: -10px; }
-  .title-page .title-attribution { font-size: 11px; color: #7f807e; margin-top: -14px; }
-  .title-action > span { font-size: 12px; color: #c9c8c4; }
+  .title-page .title-genres { font-size: 13px; color: #a9a8a4; }
+  .title-page .title-attribution { margin-top: -14px; }
   /* Shelves: 32px between sections, headings close to their row. */
-  .home-shelves > section, .home-shelves > div > section, .catalog-shelf { padding-block: 14px; }
   .catalog-shelf .shelf-heading { margin-bottom: 10px; }
   /* Episode descriptions: three calm lines. */
-  .episode-overview p { font-size: 14px; color: #b9b8b4; }
 }
 /* Desktop title: copy sits on a darker, wider scrim; the art fades out before the episodes. */
 @media (min-width: 640px) {
-  .title-page > .title-scrim { background: linear-gradient(90deg, #101112f7 0%, #101112e6 38%, #101112b3 62%, #10111240 85%, #10111220 100%); }
   .title-page .title-genres { color: #b4b3af; font-size: 13px; }
-  .title-page .title-attribution { color: #a8abb3; font-size: 12px; }
 }
 /* Sources: a solid surface, readable details, a clear quality chip. */
 .source-panel { background: #14161b; border-color: #23262d; }
 .source-panel .source-meta { color: #b8bbc3; }
-.source-panel .source-quality { background: #ffffff1f; color: #fff; font-weight: 700; }
 /* Wide screens: the episode list at a readable width; count and season
    toggle sit with the season picker. */
 @media (min-width: 1024px) {
-  aside.episode-panel.episode-panel--page { max-width: 1080px; }
   .episode-panel--page .episode-season-row { justify-content: flex-start; gap: 20px; }
 }
 /* Shelves: readable years; rank numbers on a solid chip. */
-.poster-card .type-caption { color: #a7a9ad; }
 @media (min-width: 640px) { .poster-card .type-caption { font-size: 13px; } }
-.poster-card .poster-rank { background: #000000bf; }
 /* Home hero: Watch Later reads as a button. */
 .featured-actions > button:not(.cinema-primary) { border-color: #ffffff59; color: #fff; }
 /* Downloads: muted status, one red for errors, a visible storage meter. */
-.downloads-page .download-active-text { color: #b8b7b3; font-size: 14px; }
-.downloads-page .text-red-300 { color: #f0786e; }
-.downloads-page .download-storage-meter { height: 6px; background: #2a2d33; }
-.downloads-page .download-storage-meter .download-progress-fill { background: var(--cinema-accent); }
+.downloads-page .download-storage-meter { background: #2a2d33; }
 .downloads-page [role='progressbar'] { background: #2a2d33; }
-.downloads-page h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #9a9b98; }
-@media (min-width: 1024px) {
-  .episode-panel--page .episode-heading-row { justify-content: flex-start; gap: 14px; }
-}
 
 /* ==== Sonnet round 3 ==== */
 /* Desktop title: the artwork stays bright on the right; darkening only
    behind the text column; fully faded to canvas before the sections below. */
 @media (min-width: 640px) {
-  .title-page > .title-backdrop { height: min(640px, 100vh); -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); }
+  .title-page > .title-backdrop { height: min(640px, 100vh); }
   .title-page > .title-scrim { height: min(640px, 100vh); background: linear-gradient(90deg, #101112f2 0%, #101112d9 30%, #10111280 48%, #10111200 62%); }
   .title-page > .title-scrim--bottom { height: min(640px, 100vh); background: linear-gradient(0deg, #101112 0%, #10111200 40%); }
   .title-page > .title-backdrop img { filter: brightness(.82) saturate(1); }
 }
 /* Wide episode list: full content width again, watched mark at the edge. */
-@media (min-width: 1024px) {
-  aside.episode-panel.episode-panel--page { max-width: none; }
-}
 /* Search grid: compact titles, one-line meta right under them. */
-.search-result-grid .poster-card h3 { font-size: 13.5px; min-height: 2.7em; line-height: 1.35; }
+.search-result-grid .poster-card h3 { font-size: 13.5px; line-height: 1.35; }
 .search-result-grid .poster-card .poster-meta { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; font-size: 12px; }
 /* Library: the missing-poster tile is a deliberate surface. */
 .library-card-placeholder { background: linear-gradient(160deg, #2a2a2e 0%, #1f2127 60%, #1a1c21 100%); box-shadow: inset 0 0 0 1px #ffffff1a; }
 .library-card-cover-title { color: #fff; }
 /* Phone hero: dots and pause centred under the buttons, inside the hero. */
-@media (max-width: 639px) {
-  .featured-content { padding-bottom: 64px; }
-}
 /* Desktop hero: controls level with the buttons. */
 /* Downloads: the round pause/resume control. */
-.download-row-icon { background: #2a2c33; box-shadow: inset 0 0 0 1px #ffffff24; }
-.download-row-icon:hover { background: #33363e; }
-.downloads-page .download-rate { color: #a9a8a4; }
 
 /* ==== Sonnet round 4 ==== */
 /* Wide episode list: one readable column, watched mark at its end. */
 @media (min-width: 1024px) {
-  aside.episode-panel.episode-panel--page { max-width: 1000px; }
   .episode-panel--page .episode-row-main > div:first-child { width: 208px; }
-  .episode-panel--page .episode-overview { padding-left: 224px; margin-top: -80px; }
+  .episode-panel--page .episode-overview { padding-left: 224px; }
   .episode-panel--page .episode-overview p { color: #b8b8be; font-size: 14px; }
   .episode-panel--page .type-caption { font-size: 13px; }
 }
@@ -620,32 +501,22 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
   .home-shelves > section, .home-shelves > div > section, .catalog-shelf { padding-block: 12px; }
   .featured-hero, .featured-content { min-height: 470px; }
   .featured-content { padding-top: 150px; }
-  .featured-actions > button:not(.cinema-primary) { background: #ffffff1f; border-color: transparent; }
+  .featured-actions > button:not(.cinema-primary) { border-color: transparent; }
   .episode-panel .content-auto-row button[aria-pressed='false'] svg { width: 22px; height: 22px; color: #ffffff8c; }
 }
 /* Downloads: the status line in the secondary tone; a readable storage meter. */
-.downloads-page .download-active-text { color: #a9a8a4; }
 .downloads-page .download-storage-meter { height: 8px; }
-.download-row-icon--quiet { background: transparent; box-shadow: none; color: #b8b7b3; }
-.download-row-icon--quiet:hover { color: #fff; background: #ffffff10; }
 /* Bar controls: compact circles with a full 44px touch area. */
-.download-row-icon { position: relative; }
-.download-row-icon::after { content: ''; position: absolute; inset: -4px; }
 
 /* ==== Sonnet round 5 ==== */
 /* Downloads: pause/resume and cancel stacked in the row's right column. */
-.downloads-page li > div.flex-col > div:first-child > .download-row-controls { top: 50% !important; transform: translateY(-50%); right: 4px; }
-.downloads-page li:has(.download-row-controls) > div.flex-col { padding-right: 56px; }
 .downloads-page .download-rate { color: #b3b2ae; }
-.downloads-page h3 { font-size: 13px; color: #a6a7a4; }
 /* Phone title page: one 24 / 16 / 24 rhythm; a calmer synopsis. */
 @media (max-width: 639px) {
   .title-page .grid.mt-8 > div:first-child { row-gap: 22px; }
   .title-page .title-actions { gap: 14px; }
-  .title-page .measure-prose { font-size: 16px; line-height: 1.5; }
   .title-page .title-genres { margin-top: -4px; }
   /* Hero: dots and pause just under the buttons, left-aligned with them. */
-  .featured-content { padding-bottom: 66px; }
   .featured-scrim { background: linear-gradient(0deg, #101112 0%, #101112f0 30%, #101112c4 52%, #10111240 75%, #10111200 100%); }
   .featured-description { color: #e4e2dc; }
 }
@@ -654,8 +525,6 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 .poster-card .type-caption, .library-card .text-xs { color: #a9a8a4; }
 /* Headings: page 32, section 22. */
 .library-page > div:first-of-type h1, .downloads-page h1 { font-size: 32px; line-height: 1.15; }
-.episode-panel h3.type-panel-title { font-size: 22px; }
-.home-shelves .type-row-title, .catalog-shelf .type-row-title { font-size: 22px; }
 /* The ratings credit stays legible. */
 .title-page .title-attribution { color: #9c9c99; font-size: 12px; padding-bottom: 8px; }
 /* Tailwind 4's space-y uses margin-bottom; the column's row-gap is the rhythm. */
@@ -664,13 +533,10 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 /* ==== Sonnet round 6 (final Sonnet pass) ==== */
 @media (min-width: 1024px) {
   /* Episode rows span the content width; the watched mark sits at the right edge. */
-  aside.episode-panel.episode-panel--page { max-width: none; }
-  .episode-panel--page .episode-overview p { max-width: 72ch; }
   .episode-row-main .text-\[15px\] { font-size: 16px; }
 }
 /* Downloads: every trailing control on one x; the pause ring is quiet. */
 .downloads-page li > div.flex-col > div:first-child > :not(:first-child) { right: 4px !important; }
-.download-row-icon { background: #ffffff14; box-shadow: none; }
 .downloads-page .text-red-300 { color: #f08a80; }
 .download-row-action { min-height: 36px; padding-inline: 14px; font-size: 14px; }
 /* Phone hero: dots and pause centred together under the buttons. */
@@ -681,8 +547,6 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 /* Wide episode list: a readable column whose watched mark sits right after
    the text; equal padding above and below each row. */
 @media (min-width: 1024px) {
-  aside.episode-panel.episode-panel--page { max-width: 980px; }
-  .episode-panel--page .episode-overview p { max-width: none; }
   .episode-panel--page .episode-overview { padding-right: 64px; }
   .episode-panel--page .content-auto-row { padding-block: 16px; }
   .episode-panel--page .content-auto-row + .content-auto-row { padding-top: 16px; }
@@ -690,21 +554,14 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 }
 .episode-panel .content-auto-row button[aria-pressed] svg { width: 16px; height: 16px; color: inherit; }
 /* Downloads: in-progress controls on the same right axis as the trash. */
-.downloads-page li > div.flex-col > div:first-child > .download-row-controls { right: 0 !important; top: 22px !important; transform: none; }
-.downloads-page li:has(.download-row-controls) > div.flex-col { padding-right: 0; }
-.downloads-page li:has(.download-row-controls) > div.flex-col > div:first-child { padding-right: 84px; }
-.download-row-icon { background: transparent; color: #e6e4df; }
-.download-row-icon:hover { background: #ffffff14; }
 /* Active downloads stand out again: status in gold. */
 .downloads-page .download-active-text { color: var(--cinema-accent); }
 /* Library: the active tab's underline matches its gold label. */
-.library-page [role='tab'][aria-selected='true'] { border-color: var(--cinema-accent) !important; box-shadow: inset 0 -3px 0 var(--cinema-accent); }
 /* Missing poster: icon only (the title is right below). */
 .library-card-cover-title { display: none; }
 .library-card-placeholder { align-items: center; justify-content: center; }
 .library-card-placeholder svg { width: 28px; height: 28px; }
 /* One rule on every screen: no rank stickers on posters. */
-.poster-card .poster-rank { display: none !important; }
 /* Search captions: meta right under the title; natural wrapping. */
 .search-result-grid .poster-card h3 { min-height: 0; text-wrap: wrap; }
 .poster-card h3 { text-wrap: pretty; }
@@ -716,9 +573,6 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
   .featured-meta { font-size: 14px; margin-top: 12px; }
 }
 /* Sources: the release line is readable; seed counts without extra colour. */
-@media (min-width: 640px) {
-  .source-panel ul > li p.source-name { font-size: 13.5px; color: #c9c8c4; }
-}
 .source-panel .source-meta .text-emerald-300\/80 { color: #d6d4cf; }
 /* Phone home: hero to shelf gap 40px; a filled pause glyph. */
 @media (max-width: 639px) {
@@ -760,7 +614,7 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 
 /* Tab bar: solid with a blur and a hairline (no fade of content into it). */
 .destination-bar::before { content: none; }
-.destination-bar { background: #141618f5; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid #ffffff14; }
+.destination-bar { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid #ffffff14; }
 
 /* Phone shelves run to the screen edge; the first poster keeps the gutter. */
 @media (max-width: 639px) {
@@ -770,10 +624,6 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 
 /* Wide episode list: full content width; text at a reading measure; the
    watched mark at the right edge. */
-@media (min-width: 1024px) {
-  aside.episode-panel.episode-panel--page { max-width: none; }
-  .episode-panel--page .episode-overview p { max-width: 72ch; }
-}
 /* Phone season controls: picker and watched pill share a row when they fit;
    a long season name ("Phantom Blood & Battle Tendency") keeps the full
    width and the pill moves to the next row instead of off the screen. */
@@ -791,9 +641,7 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 .downloads-page li .text-base.font-medium, .downloads-page li .text-\[15px\] { font-size: 16px; font-weight: 600; }
 .downloads-page li .type-secondary { font-size: 13.5px; }
 .downloads-page .download-active-text { font-size: 13.5px; font-weight: 500; }
-.downloads-page li > div.flex-col > div:first-child > .download-row-controls { top: 50% !important; transform: translateY(-50%); }
-.download-row-icon svg { fill: none; stroke-width: 2; }
-.downloads-page h3 { text-transform: none; letter-spacing: 0; font-size: 15px; color: #c9c8c4; }
+.downloads-page h3 { text-transform: none; letter-spacing: 0; }
 .downloads-page h1 + button, .downloads-page h1 ~ button { color: #ecebe7 !important; }
 
 /* Tab bar opaque (content never shows through), blur kept for the edge. */
@@ -822,14 +670,13 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 }
 /* Phone: calmer synopsis and episode descriptions; titles lead. */
 @media (max-width: 639px) {
-  .title-page .measure-prose { font-size: 15px; line-height: 1.5; color: #c9c8c4; }
   .episode-overview p { font-size: 14px; line-height: 1.5; }
   .episode-row-main .text-\[15px\] { font-size: 17px; }
   .episode-panel--page .content-auto-row + .content-auto-row { margin-top: 0; }
 }
 /* Desktop captions readable at 1440px. */
 @media (min-width: 1024px) {
-  .poster-card h3 { font-size: 15px; font-weight: 500; }
+  .poster-card h3 { font-size: 15px; }
   .poster-card .type-caption { font-size: 13px; color: #a8a8a8; }
   .shelf-see-all { font-size: 14px; }
   .continue-card > div:last-child > button:first-child :last-child { font-size: 13px; }
@@ -868,8 +715,6 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
   .episode-season-trigger { min-height: 44px; }
 }
 /* Downloads: every trailing control in the same 44px column at the gutter. */
-.download-row-controls > button { width: 44px !important; height: 44px !important; }
-.download-row-controls { gap: 0 !important; margin-right: -2px; }
 /* Header actions share one style. */
 .downloads-page h1 ~ button, .library-page > div:first-of-type button { font-size: 15px; font-weight: 500; color: #ffffffd9 !important; }
 .app-header nav button, .app-header button[aria-label*='Library'] { font-weight: 500; }
@@ -882,17 +727,15 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 
 /* ==== Feature pass: status controls, sources summary, resume ==== */
 .download-status { color: #ecebe7; }
-.downloads-page li > div.flex-col > div:first-child > .download-status { right: 0 !important; width: 44px; height: 44px; }
-.download-ready-row .download-status { margin-right: -2px; }
+.downloads-page li > div.flex-col > div:first-child > .download-status { width: 44px; height: 44px; }
 .download-row-menu .download-row-action { background: #2a2c33; box-shadow: inset 0 0 0 1px #ffffff1f; }
 .download-ready-row .download-row-menu { padding-left: calc(72px + 12px); }
 @media (min-width: 640px) { .download-ready-row .download-row-menu { padding-left: calc(88px + 16px); } }
 /* Sources: the readable line leads; details and name sit quietly below. */
 @media (min-width: 640px) {
-  .source-panel .source-row-text { display: block; }
   .source-panel .source-badges { margin-bottom: 2px; flex-wrap: wrap; }
   .source-panel .source-meta { margin-top: 2px; color: #a9a8a4; font-size: 13px; }
-  .source-panel ul > li p.source-name { margin-top: 4px; font-size: 12px; color: #8e8e8b; -webkit-line-clamp: 1; }
+  .source-panel ul > li p.source-name { margin-top: 4px; }
 }
 .source-panel .source-summary { letter-spacing: -.005em; }
 .source-panel .source-details-toggle { text-decoration: none; color: #a9a8a4; }
@@ -900,12 +743,6 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 /* Resume on the Play button. */
 .cinema-primary .title-resume-left { font-weight: 500; }
 .cinema-primary:has(.title-resume-bar) { padding-bottom: 6px; }
-@media (min-width: 640px) {
-  .source-panel .source-row-text { display: flex; flex-direction: column; }
-  .source-panel .source-row-text > .source-badges { order: 1; }
-  .source-panel .source-row-text > .source-meta { order: 2; }
-  .source-panel .source-row-text > .source-name { order: 3; }
-}
 .downloads-page svg.progress-ring-svg { width: 36px !important; height: 36px !important; stroke-width: initial; }
 .downloads-page .download-status > span > svg:not(.progress-ring-svg) { width: 14px !important; height: 14px !important; }
 @media (min-width: 640px) { .source-panel .source-row-text { align-items: flex-start; text-align: left; } }
@@ -914,13 +751,11 @@ aside.episode-panel.episode-panel--page { background: transparent; border: 0; bo
 /* ==== Hero carousel controls (one definition) ==== */
 /* Dots (real buttons, 44px tall) then pause, then arrows on desktop. */
 .featured-controls { right: 48px; bottom: 48px; gap: 4px; }
-.featured-controls .featured-dot { min-width: 28px; }
 .featured-controls .featured-pause svg { width: 16px; height: 16px; }
 @media (max-width: 639px) {
   /* Phones: one row inside the 20px margins, under the buttons; dots on the
      left, pause on the right, both fully tappable; arrows hidden (swipe). */
   .featured-controls { left: 20px; right: 20px; bottom: 14px; justify-content: space-between; }
-  .featured-controls .featured-dots { margin-left: -8px; }
   .featured-controls button[aria-label$='featured title'] { display: none; }
   .featured-content { padding-bottom: 78px !important; }
 }
@@ -966,8 +801,8 @@ body :focus-visible { --tw-ring-color: var(--cinema-accent); }
      the phone. Side by side, shelves of different lengths never lined up. */
   .library-collections { padding-top: 22px; }
   /* Title page: details on the left, Sources / Episodes beside them (sticky). */
-  .title-page .title-layout { grid-template-columns: minmax(0, 1fr) 440px; gap: 64px; padding-top: 18px; align-items: start; }
-  .title-page .title-layout > :last-child { position: sticky; top: 100px; }
+  .title-page .title-layout { grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: auto 1fr; gap: 28px 64px; padding-top: 18px; align-items: start; }
+  .title-page .title-sources { grid-area: 1 / 2 / span 2; position: sticky; top: 100px; }
   .title-page .type-feature-title { font-size: 64px !important; line-height: 1.08 !important; }
 }
 @media (prefers-reduced-motion: reduce) {

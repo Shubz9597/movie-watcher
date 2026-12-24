@@ -4,6 +4,7 @@
 // carries `fixtures=1`; no production entry imports it, and no code falls
 // back to it silently. The fetch shim scopes itself to backend-URL paths so
 // non-backend traffic (CDN artwork etc.) is untouched.
+import type { PersonCredit } from '../lib/adapters/media';
 import type { ConnectionConfig, DeviceStorage, DownloadsInventory, DownloadsPort, DownloadsStorage, ServerCompatibility } from './contracts.ts'
 import { setBackendOrigin } from '../lib/connection-service.ts'
 
@@ -23,7 +24,20 @@ export type FixtureTitle = {
   runtime?: number;
   genres?: string[];
   seasons?: Array<{ number: number; name?: string; episodeCount?: number; airDate?: string }>;
+  tagline?: string;
+  cast?: PersonCredit[];
+  directors?: PersonCredit[];
+  writers?: PersonCredit[];
+  creators?: PersonCredit[];
+  networks?: string[];
+  trailer?: string;
 };
+
+const PEOPLE: Array<PersonCredit & { knownFor: string }> = [
+  { id: 1190668, name: 'Timothée Chalamet', photo: 'https://image.tmdb.org/t/p/w185/dFxpwRpmzpVfP1zjluH68DeQhyj.jpg', knownFor: 'Acting' },
+  { id: 505710, name: 'Zendaya', photo: 'https://image.tmdb.org/t/p/w185/3WdOloHpjtjL96uVOhFRRCcYSwq.jpg', knownFor: 'Acting' },
+  { id: 137427, name: 'Denis Villeneuve', photo: 'https://image.tmdb.org/t/p/w185/433lXlkdMGXzrpwnKM4Ul1sln15.jpg', knownFor: 'Directing' },
+];
 
 const BASE_TITLES: FixtureTitle[] = [
   {
@@ -55,6 +69,20 @@ const BASE_TITLES: FixtureTitle[] = [
     mergedFrom: ['tmdb'],
     runtime: 167,
     genres: ['Science Fiction', 'Adventure'],
+    tagline: 'Long live the fighters.',
+    cast: [
+      { id: 1190668, name: 'Timothée Chalamet', character: 'Paul Atreides', photo: PEOPLE[0].photo },
+      { id: 505710, name: 'Zendaya', character: 'Chani', photo: PEOPLE[1].photo },
+      { id: 933238, name: 'Rebecca Ferguson', character: 'Lady Jessica' },
+      { id: 16851, name: 'Josh Brolin', character: 'Gurney Halleck' },
+      { id: 86653, name: 'Austin Butler', character: 'Feyd-Rautha' },
+      { id: 1373737, name: 'Florence Pugh', character: 'Princess Irulan' },
+      { id: 543530, name: 'Dave Bautista', character: 'Glossu Rabban Harkonnen' },
+      { id: 4690, name: 'Christopher Walken', character: 'Emperor Shaddam IV' },
+    ],
+    directors: [{ id: 137427, name: 'Denis Villeneuve', photo: PEOPLE[2].photo }],
+    writers: [{ id: 137427, name: 'Denis Villeneuve' }, { id: 1035, name: 'Jon Spaihts' }],
+    trailer: 'Way9Dexny3w',
   },
   {
     id: 'tmdb:tv:1396',
@@ -307,6 +335,17 @@ export function fixtureFetch(scenario: FixtureScenario): typeof fetch {
         { seriesId: 'tmdb:tv:1396', season: 1, episode: 4, position_s: 600, duration_s: 2820, percent: 21, updated_at: '2026-09-06T11:00:00Z', sourceAvailable: true, sourceName: 'Fixture source' },
         { seriesId: 'anilist:154587', season: 1, episode: 9, position_s: 300, duration_s: 1500, percent: 20, updated_at: '2026-09-06T10:00:00Z', sourceAvailable: true, sourceName: 'Fixture source' },
       ]);
+    }
+    const personId = url.match(/\/v2\/catalog\/people\/(\d+)/)?.[1];
+    if (personId) {
+      const person = PEOPLE.find((entry) => String(entry.id) === personId);
+      return person
+        ? jsonResponse({ ...person, titles: TITLES.filter((t) => t.type === 'movie') })
+        : jsonResponse({ error: { code: 'person_not_found', message: 'fixture' } }, 404);
+    }
+    if (url.includes('/v2/catalog/people')) {
+      const query = (new URL(url, 'http://fixture.local').searchParams.get('q') ?? '').toLowerCase();
+      return jsonResponse({ query, results: PEOPLE.filter((entry) => entry.name.toLowerCase().includes(query)) });
     }
     if (url.includes('/v2/catalog/search')) {
       // Honor the contracted type filter; fixture queries are deterministic

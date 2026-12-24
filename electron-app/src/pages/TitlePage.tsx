@@ -3,19 +3,19 @@ import { userMessage } from '../lib/user-error';
 import { nextUpEpisode } from '../lib/next-up';
 import { movieRelease, formatReleaseDate } from '../lib/movie-release';
 import { TitleWordmark } from '../components/shared/TitleWordmark';
-import { CheckCircle2, Download, ExternalLink, Play, RotateCcw, ListVideo, Youtube } from 'lucide-react';
+import { CheckCircle2, Download, ExternalLink, Play, RotateCcw, ListVideo, UsersRound, Youtube } from 'lucide-react';
 import { fetchWatched, setWatched, watchedKey } from '../lib/services/watched-service';
 import { PageBackButton } from '../components/shared/PageBackButton';
-import { Button } from '../components/ui/button';
+import { PeopleRow } from '../components/shared/PeopleRow';
 import EpisodePanel, { type NextUp } from '../components/EpisodePanelWrapper';
 import TorrentPanel from '../components/TorrentPanel';
-import { useConnectionStatus, usePlatform } from '../platform/PlatformProvider';
+import { useConnectionStatus } from '../platform/PlatformProvider';
 import { getAnimeEpisodeMetadata } from '../lib/services/catalog-gateway';
 import { bffEpisodes, bffTitleDetail } from '../lib/services/catalog-bff';
 import { getVodBase } from '../lib/api-client';
 import { getDeviceId } from '../lib/device-id';
 import { getIMDbRating } from '../lib/services/imdb-service';
-import { detailFromBackendTitle, type Detail } from '../lib/adapters/media';
+import { detailFromBackendTitle, type Detail, type PersonCredit } from '../lib/adapters/media';
 import { getSavedResumeSource } from '../lib/services/continue-service';
 import { useLibrary, useLibrarySelector } from '../lib/library-react';
 import { LibraryToggle } from '../components/shared/LibraryToggle';
@@ -23,10 +23,37 @@ import { usePullToRefresh } from '../lib/pull-to-refresh';
 import type { ResumeSourceContext, SavedResumeSource } from '../lib/types';
 import { nativeDownloadsSupported } from '../mobile/download-queue';
 import type { NavigateOptions } from '../lib/router-adapter';
+import { ACTION_SECONDARY_CLASS, FOCUS_RING_CLASS } from '../lib/design-tokens';
 
 // rerender-memo-with-default-value: stable fallback so EpisodePanel's props
 // keep their identity while seasons load or a season list is unavailable.
 const DEFAULT_SINGLE_SEASON = [{ seasonNumber: 1, name: 'Season 1' }];
+
+// Creators, directors and writers: each name opens that person's work.
+function CreditNames({ label, people, navigate }: {
+  label: string;
+  people?: PersonCredit[];
+  navigate: (path: string, params?: Record<string, string>) => void;
+}) {
+  if (!people?.length) return null;
+  return (
+    <div>
+      <dt className="type-secondary font-medium text-white/60">{label}</dt>
+      <dd className="type-body flex flex-wrap gap-x-4 text-white/85">
+        {people.map((person) => (
+          <button
+            key={person.id}
+            type="button"
+            onClick={() => navigate('person', { id: String(person.id), name: person.name })}
+            className={`min-h-11 rounded text-left underline decoration-white/25 underline-offset-4 transition hover:text-white hover:decoration-white/70 ${FOCUS_RING_CLASS}`}
+          >
+            {person.name}
+          </button>
+        ))}
+      </dd>
+    </div>
+  );
+}
 
 function IMDbMark({ className = '' }: { className?: string }) {
   return (
@@ -86,7 +113,6 @@ export default function TitlePage({
   id: string;
   params?: Record<string, string>;
 }) {
-  const platform = usePlatform();
   const library = useLibrary();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [seasons, setSeasons] = useState<any[]>([]);
@@ -148,6 +174,7 @@ const { indicator: pullIndicator } = usePullToRefresh(() => setRefreshKey((key) 
   // Scroll target for the compact "Find sources" action; the ref must be
   // created unconditionally (before any early return) to keep hook order.
   const sourcesSectionRef = useRef<HTMLDivElement>(null);
+  const creditsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!resumeContext) {
@@ -530,6 +557,9 @@ const { indicator: pullIndicator } = usePullToRefresh(() => setRefreshKey((key) 
   // own line (one line wrapping left a stray separator at a line start).
   const genreLabel = (detail.genres ?? []).slice(0, 3).join(' · ');
 
+  const castEntries = (detail.cast ?? []).map((member) => ({ ...member, note: member.character }));
+  const hasCredits = castEntries.length > 0 || Boolean(detail.creators?.length || detail.directors?.length || detail.writers?.length);
+
   const heroBackground = detail.backdropUrl || detail.posterUrl || null;
   const isMovie = kind === 'movie' || isAnimeMovie;
   // Films not out yet (like an episode's "Coming soon"): no Play, no source
@@ -632,7 +662,8 @@ const { indicator: pullIndicator } = usePullToRefresh(() => setRefreshKey((key) 
           </div>
         </div>
 
-        <div className={`title-layout mt-8 grid min-w-0 grid-cols-1 gap-12 ${platform.desktop ? 'lg:grid-cols-[minmax(0,1fr)_440px] xl:gap-16' : ''}`}>
+        {/* One column; from 1024px sources sit beside the details (cinema.css). */}
+        <div className="title-layout mt-8 grid min-w-0 grid-cols-1 gap-12">
           <div className="relative min-w-0 max-w-4xl space-y-7 [overflow-wrap:anywhere]">
 
             <div className="space-y-3">
@@ -747,83 +778,34 @@ const { indicator: pullIndicator } = usePullToRefresh(() => setRefreshKey((key) 
 
             {detail.overview ? <TitleOverview text={detail.overview} /> : null}
 
-
-
-            {detail.trailerKey ? (
-              <div className="flex flex-wrap gap-3">
-                <Button asChild className="min-h-12 rounded-lg border border-white/20 bg-transparent px-5 text-white hover:bg-white/[0.06]">
+            {detail.trailerKey || hasCredits ? (
+              <div className={`flex flex-wrap gap-3 ${detail.trailerKey ? '' : 'lg:hidden'}`}>
+                {detail.trailerKey ? (
                   <a
                     href={`https://www.youtube.com/watch?v=${detail.trailerKey}`}
                     target="_blank"
                     rel="noreferrer"
+                    className={ACTION_SECONDARY_CLASS}
                   >
-                    <Youtube className="mr-2 h-5 w-5" />
+                    <Youtube className="h-5 w-5" aria-hidden="true" />
                     Watch trailer
                   </a>
-                </Button>
+                ) : null}
+                {hasCredits ? (
+                  <button
+                    type="button"
+                    onClick={() => creditsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    className={`${ACTION_SECONDARY_CLASS} lg:hidden`}
+                  >
+                    <UsersRound className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+                    Cast and crew
+                  </button>
+                ) : null}
               </div>
-            ) : null}
-
-            {detail.directors?.length || detail.writers?.length || detail.networks?.length || (detail.imdbVotes && !detail.imdbRating) ? (
-            <dl className="grid gap-x-10 gap-y-5 border-t border-white/[0.08] pt-6 md:grid-cols-2">
-              {detail.directors?.length ? (
-                <div>
-                  <dt className="type-secondary font-medium text-white/60">Directors</dt>
-                  <dd className="type-body mt-1.5 text-white/85">{detail.directors.join(', ')}</dd>
-                </div>
-              ) : null}
-              {detail.writers?.length ? (
-                <div>
-                  <dt className="type-secondary font-medium text-white/60">Writers</dt>
-                  <dd className="type-body mt-1.5 text-white/85">{detail.writers.join(', ')}</dd>
-                </div>
-              ) : null}
-              {detail.networks?.length ? (
-                <div>
-                  <dt className="type-secondary font-medium text-white/60">Networks</dt>
-                  <dd className="type-body mt-1.5 text-white/85">{detail.networks.join(', ')}</dd>
-                </div>
-              ) : null}
-              {/* The episode count lives in the Episodes panel header. */}
-              {/* With a rating, the vote count already sits beside it. */}
-              {detail.imdbVotes && !detail.imdbRating ? (
-                <div>
-                  <dt className="type-secondary font-medium text-white/60">IMDb votes</dt>
-                  <dd className="type-body text-numeric mt-1.5 text-white/85">{formatNumber(detail.imdbVotes)}</dd>
-                </div>
-              ) : null}
-            </dl>
-            ) : null}
-
-            {detail.cast?.length ? (
-              <div>
-                <p className="type-secondary mb-3 font-medium text-white/65">Top cast</p>
-                <div className="grid border-t border-white/[0.08] sm:grid-cols-2 lg:grid-cols-3">
-                  {detail.cast.slice(0, 12).map((member) => (
-                    <div
-                      key={`${member.name}-${member.character ?? ''}`}
-                      className="type-body border-b border-white/[0.08] py-3 pr-4 text-white sm:odd:mr-4 lg:mr-4"
-                    >
-                      <div>{member.name}</div>
-                      {member.character ? <div className="type-secondary mt-0.5 truncate text-white/60">as {member.character}</div> : null}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-            {/* Legal credit for the ratings: footer weight, at the end. */}
-            {detail.imdbRating ? (
-              <p className="title-attribution text-[11px] leading-4 text-white/40">
-                Ratings courtesy of{' '}
-                <a className="underline decoration-white/20 underline-offset-2 hover:text-white/70" href="https://www.imdb.com" target="_blank" rel="noreferrer">
-                  IMDb
-                </a>
-                . Used with permission.
-              </p>
             ) : null}
           </div>
 
-          <div ref={sourcesSectionRef} className={`min-w-0 space-y-4 scroll-mt-[calc(var(--app-safe-top)+5rem)] ${platform.desktop ? 'lg:sticky lg:top-24 lg:self-start' : ''}`}>
+          <div ref={sourcesSectionRef} className="title-sources min-w-0 space-y-4 scroll-mt-[calc(var(--app-safe-top)+5rem)]">
             {isMovie && release.state === 'upcoming' ? (
               <section className="rounded-lg border border-white/10 bg-black/40 p-5 backdrop-blur" aria-label="Coming soon">
                 <h2 className="type-panel-title text-white">Coming soon</h2>
@@ -872,6 +854,44 @@ const { indicator: pullIndicator } = usePullToRefresh(() => setRefreshKey((key) 
                 resumeSource={resumeSource}
               />
             )}
+          </div>
+
+          {/* Below the sources and episodes on one-column screens, so they never
+              push what you came to play down the page; beside them on desktop. */}
+          <div ref={creditsRef} className="title-credits min-w-0 max-w-4xl space-y-7 scroll-mt-[calc(var(--app-safe-top)+5rem)] [overflow-wrap:anywhere]">
+            {detail.creators?.length || detail.directors?.length || detail.writers?.length || detail.networks?.length || (detail.imdbVotes && !detail.imdbRating) ? (
+            <dl className="grid gap-x-10 gap-y-5 border-t border-white/[0.08] pt-6 md:grid-cols-2">
+              <CreditNames label="Created by" people={detail.creators} navigate={navigate} />
+              <CreditNames label={detail.directors?.length === 1 ? 'Director' : 'Directors'} people={detail.directors} navigate={navigate} />
+              <CreditNames label={detail.writers?.length === 1 ? 'Writer' : 'Writers'} people={detail.writers} navigate={navigate} />
+              {detail.networks?.length ? (
+                <div>
+                  <dt className="type-secondary font-medium text-white/60">{detail.networks.length === 1 ? 'Network' : 'Networks'}</dt>
+                  <dd className="type-body mt-1.5 text-white/85">{detail.networks.slice(0, 3).join(', ')}{detail.networks.length > 3 ? ` and ${detail.networks.length - 3} more` : ''}</dd>
+                </div>
+              ) : null}
+              {/* The episode count lives in the Episodes panel header. */}
+              {/* With a rating, the vote count already sits beside it. */}
+              {detail.imdbVotes && !detail.imdbRating ? (
+                <div>
+                  <dt className="type-secondary font-medium text-white/60">IMDb votes</dt>
+                  <dd className="type-body text-numeric mt-1.5 text-white/85">{formatNumber(detail.imdbVotes)}</dd>
+                </div>
+              ) : null}
+            </dl>
+            ) : null}
+
+            {castEntries.length ? <PeopleRow title="Cast" people={castEntries} navigate={navigate} /> : null}
+            {/* Legal credit for the ratings: footer weight, at the end. */}
+            {detail.imdbRating ? (
+              <p className="title-attribution text-[11px] leading-4 text-white/40">
+                Ratings courtesy of{' '}
+                <a className="underline decoration-white/20 underline-offset-2 hover:text-white/70" href="https://www.imdb.com" target="_blank" rel="noreferrer">
+                  IMDb
+                </a>
+                . Used with permission.
+              </p>
+            ) : null}
           </div>
         </div>
       </div>
