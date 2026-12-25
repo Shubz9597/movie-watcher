@@ -503,7 +503,11 @@ func TestCatalogEpisodesContract(t *testing.T) {
 	build := buildinfo.New(buildinfo.Options{ServerVersion: "2.0.0-test", Capabilities: []string{"catalog.bff.v2"}})
 	handlers := CatalogHandlers{
 		Catalog: catalog.NewService([]catalog.Provider{
-			&fakeCatalogProvider{name: "stub", episodeFn: func(ctx context.Context, request catalog.EpisodeRequest) ([]catalog.Episode, error) {
+			// Not knowing the title is not an outage: any other error would pause
+			// the provider and, now and then, beat the episodes call to it.
+			&fakeCatalogProvider{name: "stub", detailFn: func(context.Context, catalog.DetailRequest) (catalog.Title, error) {
+				return catalog.Title{}, catalog.ErrNotFound
+			}, episodeFn: func(ctx context.Context, request catalog.EpisodeRequest) ([]catalog.Episode, error) {
 				return []catalog.Episode{{
 					ID: "tmdb:209867:1:1", Season: 1, Episode: 1, Title: "The Journey's End",
 					DurationS: 1440, ProviderIDs: map[string]string{"tmdb": "209867"},
