@@ -2,8 +2,9 @@
 //
 //   node release-assets.mjs prepare <dist> <previous> <out>
 //     <dist>/windows: "TorWatch Setup V.exe", its .blockmap, latest.yml, the
-//                     "TorWatch Windows V.zip" bundle (any may be missing)
-//     <dist>/android: app-release.apk (missing when unsigned or failed)
+//                     "TorWatch Windows V.zip" bundle
+//     <dist>/android: app-release.apk
+//                     (no folder for a platform that failed or is unsigned)
 //     <previous>:     the last release's apps.json and latest.yml, if any
 //     <out>:          the release's files, renamed for GitHub, plus apps.json
 //   node release-assets.mjs ios <apps.json> <apple app id>
@@ -12,7 +13,8 @@
 // env: VERSION (2.0.15), BUILD (15), REPO (owner/name).
 // A platform that failed to build keeps the previous release's entry, so its
 // apps keep pointing at the newest build that exists. latest.yml (the Windows
-// updater's feed) uses absolute download links for the same reason.
+// updater's feed) uses absolute download links for the same reason. A platform
+// that did build but whose files are not where they belong stops the release.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -54,6 +56,9 @@ if (mode === 'prepare') {
     windows: previous.windows,
   };
 
+  const stray = fs.existsSync(dist) ? fs.readdirSync(dist).filter((name) => name !== 'windows' && name !== 'android') : [];
+  if (stray.length) throw new Error(`unexpected files in ${dist}: ${stray.join(', ')}`);
+
   // Windows
   const windows = path.join(dist, 'windows');
   const installer = find(windows, (name) => name.endsWith('.exe'));
@@ -68,6 +73,8 @@ if (mode === 'prepare') {
     if (!yml.includes(`version: ${VERSION}`)) throw new Error(`latest.yml is not for ${VERSION}`);
     fs.writeFileSync(path.join(out, 'latest.yml'), yml);
     manifest.windows = { version: VERSION, build };
+  } else if (fs.existsSync(windows)) {
+    throw new Error(`no installer or latest.yml in ${windows}`);
   } else if (fs.existsSync(path.join(previousDir, 'latest.yml'))) {
     fs.copyFileSync(path.join(previousDir, 'latest.yml'), path.join(out, 'latest.yml'));
   }
@@ -87,6 +94,8 @@ if (mode === 'prepare') {
       sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
       size: bytes.length,
     };
+  } else if (fs.existsSync(path.join(dist, 'android'))) {
+    throw new Error(`no APK in ${path.join(dist, 'android')}`);
   }
 
   fs.writeFileSync(path.join(out, 'apps.json'), `${JSON.stringify(manifest, null, 2)}\n`);

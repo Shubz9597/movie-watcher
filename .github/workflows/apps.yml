@@ -198,6 +198,8 @@ jobs:
       TORWATCH_VERSION: ${{ needs.version.outputs.version }}
       TORWATCH_BUILD: ${{ needs.version.outputs.build }}
       SIGN: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+    outputs:
+      uploaded: ${{ steps.keep.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -249,6 +251,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/android" && cp "$apk" "$RUNNER_TEMP/android/"
 
       - uses: actions/upload-artifact@v5
+        id: keep
         if: env.SIGN == 'true'
         with:
           name: android
@@ -351,9 +354,22 @@ jobs:
         with:
           node-version: 24
 
-      - uses: actions/download-artifact@v5
+      # Each platform by name into its own folder: downloading "everything"
+      # leaves that folder out when only one platform was built, and the
+      # release then went out without it (v2.0.26).
+      - name: Windows files
+        if: needs.windows.result == 'success'
+        uses: actions/download-artifact@v5
         with:
-          path: ${{ runner.temp }}/dist
+          name: windows
+          path: ${{ runner.temp }}/dist/windows
+
+      - name: Android files
+        if: needs.android.outputs.uploaded == 'true'
+        uses: actions/download-artifact@v5
+        with:
+          name: android
+          path: ${{ runner.temp }}/dist/android
 
       - name: Previous release
         run: |
