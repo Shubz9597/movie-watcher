@@ -143,6 +143,20 @@
 .search-frame > nav { position: static; }
 .search-page > button { flex-shrink: 0; }
 
+/* People in Search: rows, up to three on a phone (typing more narrows them). */
+.search-people { margin-top: 1.25rem; }
+.search-people > ul { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 1rem; margin-top: 0.5rem; }
+.search-person { display: flex; width: 100%; align-items: center; gap: 0.875rem; min-height: 72px; padding-block: 0.5rem; }
+.search-person-photo { width: 56px; height: 56px; }
+.search-person-name { font-size: 15px; font-weight: 600; line-height: 1.35; }
+.search-person-role { margin-top: 2px; font-size: 12.5px; }
+.search-titles-heading { margin-top: 1.5rem; }
+.search-titles-heading + .search-result-grid { margin-top: 0.75rem; }
+.search-result-grid + .search-people { margin-top: 2rem; }
+@media (max-width: 639px) { .search-people li:nth-child(n + 4) { display: none; } }
+@media (min-width: 640px) { .search-people > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .search-people > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 .search-keyboard-open > header,
 .search-keyboard-open > div:first-child,
 .search-keyboard-open > nav,
@@ -150,9 +164,14 @@
 .search-keyboard-open .search-page { padding-top: calc(var(--app-safe-top) + 0.5rem); }
 .search-keyboard-open .search-page > div:first-child { margin-top: 0; }
 .search-keyboard-open [aria-label='Search results'] > div { margin-top: 1rem; }
-.search-keyboard-open .search-people { margin-block: 0.5rem 1rem; }
-.search-keyboard-open .search-people h2 { display: none; }
-.search-keyboard-open .search-people button > span:first-child { width: 48px; height: 48px; }
+.search-keyboard-open .search-people { margin-top: 0.5rem; }
+.search-keyboard-open .search-people > h2,
+.search-keyboard-open .search-titles-heading { display: none; }
+.search-keyboard-open .search-people > ul { margin-top: 0; row-gap: 0.5rem; }
+.search-keyboard-open .search-person { gap: 0.75rem; min-height: 60px; padding-block: 0; }
+.search-keyboard-open .search-person-photo { width: 40px; height: 40px; }
+.search-keyboard-open .search-person-name { font-size: 13.5px; font-weight: 500; }
+.search-keyboard-open .search-person-role { font-size: 12px; }
 .search-keyboard-open .search-result-grid { grid-template-columns: minmax(0, 1fr); margin-top: 0.5rem; row-gap: 0.5rem; }
 .search-keyboard-open .search-result-grid > li:not(.search-more) > button {
   display: grid;

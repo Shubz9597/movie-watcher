@@ -98,6 +98,8 @@ export type Person = {
   photo?: string;
   /** Department, e.g. "Acting" or "Directing". */
   knownFor?: string;
+  /** TMDb popularity (search only): stars score 3 and up. */
+  popularity?: number;
   biography?: string;
   /** Best known first. */
   titles?: BffTitle[];

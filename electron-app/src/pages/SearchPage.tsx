@@ -7,14 +7,14 @@
 import * as React from 'react';
 import { History, Search, X } from 'lucide-react';
 import PosterCard from '../components/PosterCard';
-import { PeopleRow, type PersonEntry } from '../components/shared/PeopleRow';
+import { PeopleResults } from '../components/shared/PeopleResults';
 import { RecommendationRow } from '../components/shared/RecommendationRow';
 import { catalogGateway, getMovies, getTvShows } from '../lib/services/catalog-gateway';
-import { bffPeopleSearch } from '../lib/services/catalog-bff';
+import { bffPeopleSearch, type Person } from '../lib/services/catalog-bff';
 import type { MovieCard } from '../lib/types';
 import { FOCUS_RING_CLASS } from '../lib/design-tokens';
 import { loadTitlePage } from '../lib/route-loaders';
-import { resultLabel } from '../lib/search-label';
+import { peopleLead, resultLabel } from '../lib/search-label';
 import { uniqueRecentSearches } from '../lib/recent-searches';
 import { createSearchSession, SEARCH_FOCUS_EVENT, SEARCH_RESET_EVENT } from '../lib/search-session';
 
@@ -226,14 +226,14 @@ export default function SearchPage(props: { navigate: (path: string, params?: Re
 
   // Actors and film-makers with that name. Best effort beside the titles:
   // they never wait for it, and an older server simply shows no row.
-  const [people, setPeople] = React.useState<PersonEntry[]>([]);
+  const [people, setPeople] = React.useState<Person[]>([]);
   React.useEffect(() => {
     setPeople([]);
     if (debounced.length < MIN_PEOPLE_CHARS) return;
     let cancelled = false;
     bffPeopleSearch(debounced).then(
       (found) => {
-        if (!cancelled) setPeople(found.map((person) => ({ id: person.id, name: person.name, photo: person.photo, note: person.knownFor })));
+        if (!cancelled) setPeople(found);
       },
       () => {},
     );
@@ -269,11 +269,8 @@ export default function SearchPage(props: { navigate: (path: string, params?: Re
     navigate('title', params);
   }, [navigate]);
 
-  // People lead the results, unless what was typed is a title's exact name.
-  const exactTitle = results.some((item) => item.title.toLowerCase() === debounced.toLowerCase());
-  const peopleRow = people.length
-    ? <div className="search-people mb-8 mt-5"><PeopleRow title="People" people={people} navigate={navigate} /></div>
-    : null;
+  const peopleFirst = peopleLead(debounced, results, people);
+  const peopleResults = people.length ? <PeopleResults people={people} navigate={navigate} /> : null;
 
   // Stable per-item cards + callbacks: a keystroke re-renders this component,
   // but every memoized PosterCard now bails out (no fresh objects/closures).
@@ -395,14 +392,15 @@ export default function SearchPage(props: { navigate: (path: string, params?: Re
                 still in flight — the fast source never waits behind it. */}
             {searching ? <span className="text-white/60">{results.length ? 'Showing more results…' : 'Searching…'}</span> : null}
             {!searching && failed ? <span className="text-[#ffc285]">Search is unavailable.</span> : null}
-            {!searching && !failed && results.length ? (
+            {!searching && !failed && (results.length || people.length) ? (
               <span className="text-white/60">Results for “{debounced}”</span>
             ) : null}
-            {!searching && !failed && !results.length ? (
+            {!searching && !failed && !results.length && !people.length ? (
               <span className="text-white/60">No results for “{debounced}”</span>
             ) : null}
           </div>
-          {exactTitle ? null : peopleRow}
+          {peopleFirst ? peopleResults : null}
+          {peopleFirst && peopleResults && results.length ? <h2 className="search-titles-heading text-lg font-semibold text-white">Movies and series</h2> : null}
           <ul className="search-result-grid mt-5 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {cards.map((entry) => (
               <li key={entry.key}>
@@ -410,7 +408,7 @@ export default function SearchPage(props: { navigate: (path: string, params?: Re
               </li>
             ))}
           </ul>
-          {exactTitle ? peopleRow : null}
+          {peopleFirst ? null : peopleResults}
         </div>
       )}
       </div>

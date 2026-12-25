@@ -21,12 +21,14 @@ type Credit struct {
 // Person is an actor or film-maker; Titles is their work, best known first
 // (only on the person's own page).
 type Person struct {
-	ID        int64   `json:"id"`
-	Name      string  `json:"name"`
-	Photo     string  `json:"photo,omitempty"`
-	KnownFor  string  `json:"knownFor,omitempty"` // "Acting", "Directing", ...
-	Biography string  `json:"biography,omitempty"`
-	Titles    []Title `json:"titles,omitempty"`
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	Photo     string `json:"photo,omitempty"`
+	KnownFor  string `json:"knownFor,omitempty"` // "Acting", "Directing", ...
+	Biography string `json:"biography,omitempty"`
+	// TMDb popularity (search only): stars score 3 and up.
+	Popularity float64 `json:"popularity,omitempty"`
+	Titles     []Title `json:"titles,omitempty"`
 }
 
 // PeopleProvider looks up people by name and by id.
@@ -244,7 +246,7 @@ func (p *TMDb) SearchPeople(ctx context.Context, query string) ([]Person, error)
 		if !notable || !nameMatches(result.Name, words) {
 			continue
 		}
-		people = append(people, Person{ID: result.ID, Name: result.Name, Photo: tmdbPhoto(result.ProfilePath), KnownFor: result.KnownForDepartment})
+		people = append(people, Person{ID: result.ID, Name: result.Name, Photo: tmdbPhoto(result.ProfilePath), KnownFor: result.KnownForDepartment, Popularity: result.Popularity})
 	}
 	return people, nil
 }

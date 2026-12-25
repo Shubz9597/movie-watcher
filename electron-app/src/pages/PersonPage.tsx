@@ -7,6 +7,7 @@ import PosterCard from '../components/PosterCard';
 import { ACTION_PRIMARY_CLASS } from '../lib/design-tokens';
 import { titleRouteParams } from '../lib/canonical-route';
 import { loadTitlePage } from '../lib/route-loaders';
+import { personRole } from '../lib/search-label';
 import { backendTitleToCard, bffPerson, CatalogBffError, type Person } from '../lib/services/catalog-bff';
 import type { MovieCard } from '../lib/types';
 
@@ -54,7 +55,7 @@ export default function PersonPage({ navigate, id, name }: {
         <PersonPhoto photo={person?.photo} className="h-20 w-20 sm:h-28 sm:w-28" />
         <div className="min-w-0">
           <h1 className="type-section-title text-white [overflow-wrap:anywhere]">{shownName}</h1>
-          {person?.knownFor ? <p className="type-secondary mt-1 text-white/60">{person.knownFor}</p> : null}
+          {person?.knownFor ? <p className="type-secondary mt-1 text-white/60">{personRole(person.knownFor)}</p> : null}
         </div>
       </div>
       {person?.biography ? (

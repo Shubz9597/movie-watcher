@@ -345,7 +345,7 @@ export function fixtureFetch(scenario: FixtureScenario): typeof fetch {
     }
     if (url.includes('/v2/catalog/people')) {
       const query = (new URL(url, 'http://fixture.local').searchParams.get('q') ?? '').toLowerCase();
-      return jsonResponse({ query, results: PEOPLE.filter((entry) => entry.name.toLowerCase().includes(query)) });
+      return jsonResponse({ query, results: PEOPLE.filter((entry) => entry.name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().includes(query)).map((entry) => ({ ...entry, popularity: 12 })) });
     }
     if (url.includes('/v2/catalog/search')) {
       // Honor the contracted type filter; fixture queries are deterministic

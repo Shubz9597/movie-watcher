@@ -74,7 +74,7 @@ order, at most 20), `directors`, `writers`, `creators` (series), `networks`
 ### `GET /v2/catalog/people?q={name}&clientId={uuid}`
 
 Actors and film-makers whose name matches every word of `q`, best known first
-(at most 6; a single word finds only popular people): `{query, results: [{id, name, photo?, knownFor?}]}`. No match ⇒
+(at most 6; a single word finds only popular people): `{query, results: [{id, name, photo?, knownFor?, popularity?}]}`. No match ⇒
 empty `results`; missing `q` ⇒ `400`; TMDb unavailable ⇒
 `503 {error:{code:"providers_unavailable"}}`. Failures here never pause title
 lookups.
