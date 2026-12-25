@@ -397,6 +397,7 @@ func (s *Service) computeDetail(ctx context.Context, id string) DetailResult {
 	if imdb := link.ProviderIDs["imdb"]; imdb != "" && ids["imdb"] == "" {
 		ids["imdb"] = imdb
 	}
+	filmCredits := s.startFilmCredits(ctx, providerName, externalID)
 	replies := make([]providerReply, len(s.providers))
 	attempted := make([]string, len(s.providers))
 	// Later rounds retry only providers that lacked an id, once another provider
@@ -494,6 +495,11 @@ func (s *Service) computeDetail(ctx context.Context, id string) DetailResult {
 			merged.Series, unconfirmed = s.confirmSeries(ctx, providerName, merged.Series)
 		}
 		s.applyLayout(ctx, id, &merged)
+		if credits, answered := filmCredits(); answered {
+			fillCredits(&merged, credits)
+		} else {
+			unconfirmed = true // cast missing for now: try again soon
+		}
 	}
 	sort.Strings(degraded)
 	return DetailResult{Title: merged, Found: found, NotFound: !found && len(degraded) == 0, DegradedProviders: degraded, unconfirmed: unconfirmed}
